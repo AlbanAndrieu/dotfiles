@@ -13,6 +13,14 @@ if [ "${1:-}" = "--setup" ]; then
   exit 0
 fi
 
+# A session only opens the data dir it was created in, and an agent shell does not
+# export BITWARDENCLI_APPDATA_DIR: unlock the dir the shared session belongs to.
+appdata="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/bw-session.appdata"
+if [ -z "${BITWARDENCLI_APPDATA_DIR:-}" ] && [ -s "${appdata}" ] && [ ! -L "${appdata}" ]; then
+  BITWARDENCLI_APPDATA_DIR="$(cat "${appdata}")"
+  export BITWARDENCLI_APPDATA_DIR
+fi
+
 # Run bare in a terminal, unlock and share but never print the session.
 tty_note() {
   # shellcheck disable=SC2016 # literal command for the user to paste
