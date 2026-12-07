@@ -5,8 +5,10 @@
 # The session value is never printed. BITWARDENCLI_APPDATA_DIR is stored with it.
 #
 # Usage:
-#   bw-session unlock          # prompt for the master password, unlock and store
-#   bw-session save            # in the unlocked shell: store $BW_SESSION
+#   bw-session unlock [--force] # store this shell's valid session, else reuse the
+#                              # stored one, else prompt; --force always prompts
+#   bw-session save            # store this shell's $BW_SESSION if valid; succeeds
+#                              # too when the stored session is still valid
 #   bw-session store           # store the session read on stdin (used by bw-unlock*)
 #   bw-session run CMD [ARGS]  # run CMD with BW_SESSION (env first, then the file)
 #   bw-session check           # exit 0 when a usable unlocked session exists
@@ -19,6 +21,17 @@ file="${dir}/bw-session"
 appdata_file="${file}.appdata"
 
 die() { printf 'bw-session : %s\n' "$*" >&2; exit 1; }
+hint="lance 'bw-unlock' (pass/GPG, sans prompt) ou 'bw-session unlock'"
+# A script cannot change its caller's environment: this refreshes the caller's shell.
+# shellcheck disable=SC2016 # literal command for the user to paste
+refresh='pour ce shell : export BW_SESSION="$(bw-unlock)"'
+
+# Every `bw unlock` issues a new key and voids the sessions of other shells:
+# target the data dir the stored session belongs to.
+if [[ -z "${BITWARDENCLI_APPDATA_DIR:-}" && -s "${appdata_file}" && ! -L "${appdata_file}" ]]; then
+  BITWARDENCLI_APPDATA_DIR="$(<"${appdata_file}")"
+  export BITWARDENCLI_APPDATA_DIR
+fi
 
 write_session() {
   local value="$1"
@@ -43,21 +56,47 @@ load_session() {
   bw unlock --check >/dev/null 2>&1
 }
 
+# The shell and the stored session are judged separately, so that save, unlock
+# and check never disagree on whether an unlocked session exists.
+shell_ok() { [[ -n "${BW_SESSION:-}" ]] && BW_SESSION="${BW_SESSION}" bw unlock --check >/dev/null 2>&1; }
+stored_ok() { (unset BW_SESSION; load_session); }
+shell_state() { [[ -n "${BW_SESSION:-}" ]] && echo périmé || echo vide; }
+
 case "${1:-}" in
-  save) write_session "${BW_SESSION:-}"; bw-session check && echo "session enregistrée dans ${file}" ;;
+  save)
+    # A stale $BW_SESSION never replaces a valid stored one.
+    if shell_ok; then
+      write_session "${BW_SESSION}"
+      echo "session enregistrée dans ${file}"
+    elif stored_ok; then
+      echo "BW_SESSION de ce shell $(shell_state) ; la session enregistrée est valide et reste en place (bw-session run l'utilise) ; ${refresh}"
+    else
+      die "BW_SESSION de ce shell $(shell_state) et aucune session enregistrée valide : ${hint}"
+    fi
+    ;;
   store) write_session "$(cat)" ;;
   unlock)
+    if [[ "${2:-}" != --force ]]; then
+      if shell_ok; then
+        write_session "${BW_SESSION}"
+        echo "coffre déjà déverrouillé dans ce shell : session enregistrée dans ${file} (--force pour en créer une)"
+        exit 0
+      elif stored_ok; then
+        echo "coffre déjà déverrouillé : session enregistrée réutilisée, BW_SESSION de ce shell $(shell_state) ; ${refresh} (--force pour en créer une)"
+        exit 0
+      fi
+    fi
     # `bw unlock` only prints an export line; --raw returns the session to store.
     session="$(bw unlock --raw)" || die "déverrouillage refusé"
     write_session "${session}"
     BW_SESSION="${session}" bw unlock --check >/dev/null 2>&1 || die "session enregistrée mais inutilisable"
     echo "coffre déverrouillé, session enregistrée dans ${file} (valeur non affichée)"
     ;;
-  check) load_session || die "aucune session déverrouillée : dans ton shell principal, lance 'bw-session save'" ;;
+  check) load_session || die "aucune session déverrouillée : ${hint}" ;;
   run)
     shift
     [[ $# -gt 0 ]] || die "usage : bw-session run CMD [ARGS]"
-    load_session || die "aucune session déverrouillée : dans ton shell principal, lance 'bw-session save'"
+    load_session || die "aucune session déverrouillée : ${hint}"
     exec "$@"
     ;;
   clear) rm -f "${file}" "${appdata_file}" ;;
