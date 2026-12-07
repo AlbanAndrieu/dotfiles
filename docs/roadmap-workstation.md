@@ -16,3 +16,8 @@
 **Hors périmètre :** gestion PAM, Secure Boot, règles Docker/nftables, DNS de l'OS, sauvegardes Restic, transactions de cartes YubiKey.
 
 **Règles :** exécution locale des tests ; commits `[skip ci]` ; PR Draft ; aucune fusion automatique ; aucune mutation de secrets.
+
+## CRYPTO-01 / H13
+- Baseline client SSH dans `.config/ssh/common.conf` : retirer CBC/3DES/RC4, SHA-1 KEX, RSA-SHA1 et DSA, sans imposer PQC avant compatibilité. Les blocs privés ont priorité ; vérifier `ssh -G` par alias puis connexion réelle sur canari, rollback et accès de secours.
+- `bin/inspect-ssh-crypto.py` délègue au collecteur public de [Workstation](https://github.com/AlbanAndrieu/ansible-workstation/pull/57) déjà revu, jamais de téléchargement ou montage de secrets. Empreintes optionnelles privées seulement.
+- [Politique H13](https://github.com/AlbanAndrieu/nabla-compose/pull/542) : négociation, clés d'hôte et signatures séparées. Runtime NOT_RUN, aucun changement de HOME actif.
