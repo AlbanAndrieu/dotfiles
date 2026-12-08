@@ -21,3 +21,7 @@
 - Baseline client SSH dans `.config/ssh/common.conf` : retirer CBC/3DES/RC4, SHA-1 KEX, RSA-SHA1 et DSA, sans imposer PQC avant compatibilité. Les blocs privés ont priorité ; vérifier `ssh -G` par alias puis connexion réelle sur canari, rollback et accès de secours.
 - `bin/inspect-ssh-crypto.py` délègue au collecteur public de [Workstation](https://github.com/AlbanAndrieu/ansible-workstation/pull/57) déjà revu, jamais de téléchargement ou montage de secrets. Empreintes optionnelles privées seulement.
 - [Politique H13](https://github.com/AlbanAndrieu/nabla-compose/pull/542) : négociation, clés d'hôte et signatures séparées. Runtime NOT_RUN, aucun changement de HOME actif.
+
+## H13 / SAST-01 — ergonomie utilisateur et scans sources (08/12)
+
+P1 : réutiliser le [contrat commun SARIF / pilote Compose #559](https://github.com/AlbanAndrieu/nabla-compose/pull/559) sur clone personnel isolé de dotfiles, jamais HOME actif ou checkout Job. Opérateur : outil utilisateur approuvé et épinglé, aucune installation implicite, aucun accès aux secrets ou identités, aucun scan de fichiers ignorés/privés, aucun nouveau cron. Garder les hooks et le moteur pass-triage uniques, proposer uniquement commandes et reçus privés; tester en HOME temporaire avant recette. NOT_RUN.
