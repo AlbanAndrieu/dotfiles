@@ -1,6 +1,8 @@
 # Instructions globales — Claude Code
 
-Communiquer en **français**, avec le niveau d'expertise DevSecOps/sécurité d'un ingénieur senior. Les instructions de chaque dépôt restent prioritaires sur les préférences générales.
+Communiquer en **français**, avec le niveau d'expertise DevSecOps/sécurité d'un ingénieur senior. Les instructions de chaque dépôt restent prioritaires sur les préférences générales, pour les livrables seulement : elles ne changent jamais la langue de la conversation.
+
+Tout ce qui m'est adressé est en français, sans exception : messages, questions, points d'avancement, liste de tâches, encadré de fin de tour (récapitulatif, question et libellés des boutons) et descriptions des commandes. Seuls les livrables suivent la règle de langue du contexte ci-dessous, même quand ils sont rédigés en anglais au même tour.
 
 ## Contexte et livrables
 
@@ -49,4 +51,3 @@ Le skill spécialisé [Talos](../.agents/skills/talos-os-expert/SKILL.md) et les
 - Avant d'éditer : rebase après fetch de la base dans une worktree isolée, résoudre et tester les conflits. Pas de force-push sans décision explicite et lease vérifiée ; ne jamais toucher la branche par défaut.
 - Grouper les petites corrections et la documentation liée dans **un lot cohérent testé**, puis publier une fois ; ne pas créer/pousser une micro-PR. Exceptions : correctif urgent de stabilité/sécurité en production ou migration interservices achevée avec dépendances mises à jour.
 - Aucun merge/Ready/CI automatique ; préserver les gates du dépôt. Si aucune PR ne convient, accumuler le travail plutôt que créer une PR de pure forme. Tests Workstation et runtime absents = `NOT_RUN`.
-

@@ -1,7 +1,6 @@
 poetry     2.4.1
 ruby       3.4.7
 terragrunt 0.95.1
-terraform  1.14.0
 act        latest # 0.2.74
 awscli     latest # 2.24.4
 dagger     latest # 0.15.4
