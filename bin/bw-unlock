@@ -13,8 +13,23 @@ if [ "${1:-}" = "--setup" ]; then
   exit 0
 fi
 
+# A session only opens the data dir it was created in, and an agent shell does not
+# export BITWARDENCLI_APPDATA_DIR: unlock the dir the shared session belongs to.
+appdata="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/bw-session.appdata"
+if [ -z "${BITWARDENCLI_APPDATA_DIR:-}" ] && [ -s "${appdata}" ] && [ ! -L "${appdata}" ]; then
+  BITWARDENCLI_APPDATA_DIR="$(cat "${appdata}")"
+  export BITWARDENCLI_APPDATA_DIR
+fi
+
+# Run bare in a terminal, unlock and share but never print the session.
+tty_note() {
+  # shellcheck disable=SC2016 # literal command for the user to paste
+  echo 'bw-unlock : coffre déverrouillé, session partagée (bw-session run) ; pour ce shell : export BW_SESSION="$(bw-unlock)"' >&2
+}
+
 # A new `bw unlock` would void the session other shells and agents use: reuse it.
 if bw-session check >/dev/null 2>&1; then
+  if [ -t 1 ]; then tty_note; exit 0; fi
   # shellcheck disable=SC2016 # expanded by the inner shell, after bw-session loads it
   exec bw-session run sh -c 'printf "%s\n" "$BW_SESSION"'
 fi
@@ -25,4 +40,5 @@ session="$(bw unlock --raw --passwordenv BW_PASSWORD)"
 unset BW_PASSWORD
 # Share it with other shells and agent sessions (per-user tmpfs, 0600).
 printf '%s' "${session}" | bw-session store || true
+if [ -t 1 ]; then tty_note; exit 0; fi
 printf '%s\n' "${session}"
