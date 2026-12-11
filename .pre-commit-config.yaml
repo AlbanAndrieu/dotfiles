@@ -361,6 +361,8 @@ repos:
     hooks:
       - id: encryption-check
         name: "🔒 security · Detect encryption"
+        # Son motif « (^|/)vault » prend ce skill pour un fichier Ansible Vault.
+        exclude: ^\.agents/skills/vaultwarden-session/
   - repo: https://github.com/zricethezav/gitleaks
     rev: v8.30.0
     hooks:
