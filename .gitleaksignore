@@ -2,3 +2,5 @@
 5e3c763bf06e373f4fd5536f7f3efb6d254560d1:terraform/nomad/jobs/test/test-env-secret.nomad:gitlab-pat:104
 a87217a35409d2bfca71f15081c348a3e5c72be4:terraform/nomad/jobs/test/test-env-secret.nomad:gitlab-pat:104
 39a04cf72dd589fc92fa26862b20c86da666f1dc:terraform/nomad/jobs/test/test-env-secret.nomad:gitlab-pat:104
+# Vendored skill test fixture (dummy key of "A" filler), see migrate-post-quantum scan-crypto.test.cjs
+.agents/skills/migrate-post-quantum/scan-crypto.test.cjs:private-key:63
