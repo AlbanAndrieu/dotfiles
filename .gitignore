@@ -711,9 +711,11 @@ Claude\ outputs/
 !/.warp/
 /.warp/*
 !/.warp/settings.toml
-# !/.docker/
-# /.docker/*
-# !/.docker/daemon.json
+!/.docker/
+/.docker/*
+!/.docker/daemon.json
+# Must not hold inline "auths" tokens: keep them in credsStore; gitleaks/ggshield guard commits.
+!/.docker/config.json
 !/.agents/
 /.agents/*
 !/.agents/.skill-lock.json
