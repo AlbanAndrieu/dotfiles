@@ -126,6 +126,8 @@ repos:
       # ----------------------------- 🔒 Security Tools ---------------------------- #
       - id: detect-private-key
         name: "🔒 security · Detect private keys"
+        # vendored skill fixtures with dummy PEM headers, no key material
+        exclude: ^\.agents/skills/migrate-post-quantum/(scan-crypto|validate-findings)\.test\.cjs$
 
   - repo: https://github.com/pre-commit/pre-commit.git
     rev: v4.7.0
