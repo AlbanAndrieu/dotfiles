@@ -51,6 +51,6 @@ Le skill spécialisé [Talos](../.agents/skills/talos-os-expert/SKILL.md) et les
 ## Coordination des PR personnelles
 
 - Vérifier d'abord les PR ouvertes, leur `base`, leur `HEAD` et les fichiers modifiés ; **réutiliser la PR compatible** et éviter deux auteurs sur la même politique/skill.
-- Avant d'éditer : rebase après fetch de la base dans une worktree isolée, résoudre et tester les conflits. Pas de force-push sans décision explicite et lease vérifiée ; ne jamais toucher la branche par défaut.
+- Avant d'éditer : rebase après fetch de la base dans une worktree isolée, résoudre et tester les conflits. **Sur session cloud/distante (Codex)** : pas de force-push sans décision explicite et lease vérifiée (coordination entre agents distants qui ne partagent pas le checkout). **Sur la workstation connectée** (espaces de travail partagés par le propriétaire, un seul auteur à la fois) : un force-push avec lease vérifiée sur une branche de fonctionnalité/PR relève de l'autonomie, sans demander. Ne jamais toucher ni force-push la branche par défaut (`master`/`main`), dans aucun mode.
 - Grouper les petites corrections et la documentation liée dans **un lot cohérent testé**, puis publier une fois ; ne pas créer/pousser une micro-PR. Exceptions : correctif urgent de stabilité/sécurité en production ou migration interservices achevée avec dépendances mises à jour.
 - Aucun merge/Ready/CI automatique ; préserver les gates du dépôt. Si aucune PR ne convient, accumuler le travail plutôt que créer une PR de pure forme. Tests Workstation et runtime absents = `NOT_RUN`.
