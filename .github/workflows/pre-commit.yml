@@ -1,0 +1,60 @@
+---
+name: Pre-commit
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pre-commit-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pre-commit:
+    name: pre-commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.ref }}
+
+      - name: Setup Python
+        uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c # v6.0.0
+        with:
+          python-version: "3.13"
+
+      - name: Install pre-commit
+        run: python -m pip install --disable-pip-version-check --quiet pre-commit==4.6.2
+
+      - name: Cache pre-commit environments
+        uses: actions/cache@cdf6c1fa76f9f475f3d7449005a359c84ca0f306 # v5.0.3
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml') }}
+          restore-keys: |
+            pre-commit-${{ runner.os }}-
+
+      # $HOME dotfiles: only check what the PR changes, not the whole tree.
+      # gitleaks-system needs a local binary and staged files; ggshield needs an
+      # API key. Secrets are scanned by the gitleaks step below instead.
+      - name: Run pre-commit on changed files
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || 'HEAD~1' }}
+          SKIP: gitleaks-system,ggshield
+        run: pre-commit run --show-diff-on-failure --from-ref "${BASE_SHA}" --to-ref HEAD
+
+      - name: Scan PR commits for secrets (gitleaks)
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || 'HEAD~1' }}
+        run: >-
+          docker run --rm -u "$(id -u):$(id -g)" -v "${GITHUB_WORKSPACE}:/repo" -w /repo
+          ghcr.io/gitleaks/gitleaks:v8.30.0 git --redact --no-banner --log-opts="${BASE_SHA}..HEAD" /repo

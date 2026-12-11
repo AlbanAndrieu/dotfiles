@@ -39,6 +39,7 @@
 !/.gitattributes
 !/.gitconfig
 !/.gitignore
+!/.github/
 !/.gitleaks.toml
 !/.gitleaksignore
 !/.gitlint

@@ -126,6 +126,8 @@ repos:
       # ----------------------------- 🔒 Security Tools ---------------------------- #
       - id: detect-private-key
         name: "🔒 security · Detect private keys"
+        # vendored skill fixtures with dummy PEM headers, no key material
+        exclude: ^\.agents/skills/migrate-post-quantum/(scan-crypto|validate-findings)\.test\.cjs$
 
   - repo: https://github.com/pre-commit/pre-commit.git
     rev: v4.7.0
@@ -285,6 +287,7 @@ repos:
     hooks:
       - id: markdownlint
         name: "📝 markdown · Lint markdown"
+        exclude: ^\.agents/skills/ # vendored skills: keep upstream Markdown untouched
 
   ### Javascript & Web Tools ###
   # - repo: https://github.com/biomejs/pre-commit
@@ -312,6 +315,7 @@ repos:
       - id: markdown-toc
         name: "📝 markdown · Toc markdown"
         args: [--maxdepth, "3", -i]
+        exclude: ^\.agents/skills/ # vendored skills: keep upstream Markdown untouched
 
   ### PNG Images ###
   # - repo: https://github.com/shssoichiro/oxipng

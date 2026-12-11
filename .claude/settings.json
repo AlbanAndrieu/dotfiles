@@ -340,13 +340,13 @@
   "enabledPlugins": {
     "oz-harness-support@claude-code-warp": true,
     "warp@claude-code-warp": true,
-    "chrome-devtools-mcp@claude-plugins-official": true,
+    "chrome-devtools-mcp@claude-plugins-official": false,
     "playwright@claude-plugins-official": true,
     "frontend-design@claude-plugins-official": true,
-    "vercel@claude-plugins-official": true,
+    "vercel@claude-plugins-official": false,
     "mattpocock-skills@claude-plugins-official": true,
     "ponytail@ponytail": true,
-    "superpowers@superpowers-marketplace": true
+    "azure@claude-plugins-official": true
   },
   "extraKnownMarketplaces": {
     "claude-code-warp": {
@@ -366,15 +366,49 @@
         "source": "github",
         "repo": "DietrichGebert/ponytail"
       }
-    },
-    "superpowers-marketplace": {
-      "source": {
-        "source": "github",
-        "repo": "obra/superpowers-marketplace"
-      }
     }
   },
-  "autoCompactWindow": 500000,
+  "outputStyle": "Concise",
+  "language": "french",
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "autoCompactWindow": "auto"
+    },
+    "claude-fable-5-2": {
+      "autoCompactWindow": "auto"
+    },
+    "claude-sonnet-5-5": {
+      "autoCompactWindow": "auto"
+    },
+    "claude-haiku-5-5": {
+      "autoCompactWindow": "auto"
+    },
+    "claude-fable-5-1": {
+      "autoCompactWindow": "auto"
+    },
+    "claude-sonnet-5": {
+      "autoCompactWindow": "auto"
+    },
+    "claude-opus-5": {
+      "autoCompactWindow": "auto"
+    },
+    "claude-fable-5": {
+      "autoCompactWindow": "auto"
+    },
+    "claude-opus-4-8": {
+      "autoCompactWindow": "auto"
+    },
+    "claude-opus-4-7": {
+      "autoCompactWindow": "auto"
+    }
+  },
+  "autoCompactWindow": 400000,
+  "promptSuggestionEnabled": false,
+  "awaySummaryEnabled": false,
+  "deniedMcpServers": [
+    { "serverName": "plugin:engineering:gmail" },
+    { "serverName": "plugin:engineering:google calendar" }
+  ],
   "pluginConfigs": {
     "ponytail@ponytail": {
       "options": {

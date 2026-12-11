@@ -58,6 +58,7 @@ kubeconform = "0.6.7"
 "github:datadog-labs/pup" = { version = "latest", os = ["macos"] }
 helmfile = { version = "1.8.2", workflow = "releaser.yaml" }
 trivy = "latest"
+"pipx:snowflake-cli" = "3.34.0"
 
 [env]
 # _.file = { path = "$HOME/.env.secrets", redact = true }

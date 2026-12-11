@@ -1132,6 +1132,11 @@ checksum = "sha256:63b10dd9a15a57ec4066e29388d1e83565be4b127bd1cf6e3f150fcc39ded
 url = "https://github.com/pypa/pipx/releases/download/1.17.6/pipx.pyz"
 url_api = "https://api.github.com/repos/pypa/pipx/releases/assets/582499741"
 
+[[tools."pipx:snowflake-cli"]]
+version = "3.34.0"
+backend = "pipx:snowflake-cli"
+specifiers = ["3.34.0"]
+
 [[tools."pipx:yamllint"]]
 version = "1.38.0"
 backend = "pipx:yamllint"
