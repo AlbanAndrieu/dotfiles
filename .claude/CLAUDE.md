@@ -20,7 +20,8 @@ Tout ce qui m'est adressé est en français, sans exception : messages, question
 
 - Respecter `.editorconfig` (par défaut 2 espaces, Makefile excepté) ; commenter le pourquoi, sans verbosité inutile.
 - Indexer uniquement **ses propres fichiers explicitement** (`git add <fichier>`), jamais `git add -A`, `git add .` ni `git commit -a`. Ne pas mélanger les modifications de l'utilisateur ; demander arbitrage si un fichier mélange les deux.
-- Travailler sur une branche de fonctionnalité, tester avant publication, conserver la PR Draft tant que les contrôles requis manquent ; ne jamais fusionner sans autorisation.
+- Travailler sur une branche de fonctionnalité, tester avant publication, conserver la PR Draft tant que les contrôles requis manquent.
+- **Ne jamais fusionner une PR soi-même** (`gh pr merge`, auto-merge, bouton) : je relis et je fusionne. Une demande dont la suite exige la fusion (« corrige et relance ») n'est pas une autorisation : ouvrir la PR, s'arrêter, et reprendre la suite seulement quand je confirme la fusion.
 - **Vaultwarden** : toute étape `bw`/secret passe par `bw-session run` (skill [vaultwarden-session](../.agents/skills/vaultwarden-session/SKILL.md)). Si `bw-session check` échoue et que la YubiKey est branchée, déverrouiller via `bw-unlock` (pass/GPG sur la YubiKey) puis `bw-session store`, sans demander ; ne jamais saisir ni afficher le mot de passe maître.
 
 ## Autonomie tant que la YubiKey est branchée (décision du 06/12/2026)
