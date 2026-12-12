@@ -118,6 +118,16 @@ WantedBy=default.target
         self.assertEqual(["network-online.target"], unit["after"])
         self.assertNotIn("/bin/true", str(result))
 
+    def test_repeated_systemd_dependencies_accumulate(self):
+        self.stage(".config/systemd/user/demo.service", """[Unit]
+After=network-online.target
+After=graphical-session.target
+[Service]
+ExecStart=/bin/true
+""")
+        unit = policy.audit(self.root)["user_units"][0]
+        self.assertEqual(["graphical-session.target", "network-online.target"], unit["after"])
+
     def test_inline_user_service_secret_blocked(self):
         self.stage(".config/systemd/user/demo.service", """[Service]
 ExecStart=/bin/true

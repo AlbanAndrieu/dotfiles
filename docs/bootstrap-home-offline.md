@@ -25,7 +25,7 @@ Le contrôle utilise uniquement `git ls-files` et les **blobs de l'index Git**
 (`git show :<path>`) : aucun parcours du HOME, aucune lecture de fichier
 ignoré/non indexé, aucune valeur de secret affichée. Un fichier modifié mais
 non indexé ne sera **pas** contrôlé : examiner `git diff` puis l'index avant
-un commit. Les contrôles sont indépendants du système hôte et de Docker. Les 14 cas négatifs / positifs sont exécutés uniquement dans des dépôts temporaires.
+un commit. Les contrôles sont indépendants du système hôte et de Docker. Les 15 cas négatifs / positifs sont exécutés uniquement dans des dépôts temporaires.
 
 La sortie contient les unités `systemd --user` versionnées et leurs
 `After`/`Wants`/`Requires`/`PartOf`/`WantedBy`, jamais les lignes

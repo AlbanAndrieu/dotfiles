@@ -67,7 +67,11 @@ def audit_unit(content: str, rel: str) -> tuple[dict, list[dict]]:
             ("requires", "Unit", "Requires"), ("part_of", "Unit", "PartOf"),
             ("wanted_by", "Install", "WantedBy"),
         ):
-            unit[field] = sorted(cfg.get(section, option, fallback="").split())
+            # systemd accumulates repeated dependencies; an empty line resets.
+            values: list[str] = []
+            for match in re.finditer(r"^\s*" + re.escape(option) + r"\s*=(.*)$", content, re.M):
+                values = values + match.group(1).split() if match.group(1).strip() else []
+            unit[field] = sorted(set(values))
         unit["has_exec_start"] = cfg.has_option("Service", "ExecStart")
         unit["uses_environment_file"] = cfg.has_option("Service", "EnvironmentFile")
         if not unit["has_exec_start"]:
