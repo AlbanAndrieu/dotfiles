@@ -45,6 +45,7 @@ def prohibited_path(path: str) -> bool:
     name = Path(path).name
     return (
         path in PROHIBITED_EXACT
+        or name == ".env"
         or path.startswith((".aws/", ".azure/", ".terraform.d/", ".gnupg/private-keys-v1.d/"))
         or path.startswith(".ssh/id_")
         or name.endswith((".tfstate", ".tfstate.backup", ".p12", ".pfx", ".key"))
@@ -71,8 +72,12 @@ def audit_unit(content: str, rel: str) -> tuple[dict, list[dict]]:
         unit["uses_environment_file"] = cfg.has_option("Service", "EnvironmentFile")
         if not unit["has_exec_start"]:
             notes.append(issue("block", "UNIT_NO_EXECSTART", rel))
-        if cfg.has_option("Service", "Environment"):
-            for variable in shlex.split(cfg.get("Service", "Environment")):
+        # systemd adds multiple Environment= directives. A generic INI parser
+        # keeps only the last one and could miss credentials in earlier lines.
+        for raw in content.splitlines():
+            if not re.match(r"^\s*Environment\s*=", raw):
+                continue
+            for variable in shlex.split(raw.partition("=")[2]):
                 key, sep, value = variable.partition("=")
                 if sep and SECRET_FIELD.search(key) and value:
                     notes.append(issue("block", "INLINE_UNIT_SECRET_FIELD", rel))
@@ -104,7 +109,7 @@ def audit(root: Path) -> dict:
         elif prohibited_path(rel):
             notes.append(issue("block", "TRACKED_PRIVATE_PATH", rel))
         # Only known config blobs are read; nothing is opened in the live HOME.
-        if not (rel in {".docker/config.json", ".config/pypoetry/auth.toml", ".npmrc",
+        if not (rel in {".env.local", ".docker/config.json", ".config/pypoetry/auth.toml", ".npmrc",
                         ".kube/config.sops.yaml"} or
                 (rel.startswith(".config/systemd/user/") and rel.endswith(".service"))):
             continue
@@ -113,7 +118,15 @@ def audit(root: Path) -> dict:
         except (OSError, UnicodeError, ValueError, subprocess.SubprocessError):
             notes.append(issue("block", "INDEX_BLOB_UNREADABLE", rel))
             continue
-        if rel == ".docker/config.json":
+        if rel == ".env.local":
+            for line in content.splitlines():
+                if not line.strip() or line.lstrip().startswith("#"):
+                    continue
+                key, sep, value = line.partition("=")
+                if sep and SECRET_FIELD.search(key) and value.strip() and not re.search(r"\$[A-Za-z_{]|ENC\[", value):
+                    notes.append(issue("block", "ENV_LOCAL_INLINE_SECRET", rel))
+                    break
+        elif rel == ".docker/config.json":
             try:
                 obj = json.loads(content)
                 for entry in (obj.get("auths") or {}).values():

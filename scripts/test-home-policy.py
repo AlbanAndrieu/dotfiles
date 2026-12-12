@@ -50,6 +50,25 @@ class HomePolicyTests(unittest.TestCase):
         self.stage(".env.local", "FASTAPI_ENV=development\n")
         self.assertEqual("REVIEW", policy.audit(self.root)["status"])
 
+    def test_staged_index_not_dirty_live_file(self):
+        self.stage(".docker/config.json", '{"auths":{}}')
+        (self.root / ".docker/config.json").write_text('{"auths":{"x":{"auth":"fake-do-not-print"}}}')
+        result = policy.audit(self.root)
+        self.assertEqual("REVIEW", result["status"])
+        self.assertNotIn("fake-do-not-print", str(result))
+
+    def test_env_local_literal_secret_blocked(self):
+        self.stage(".env.local", "OPENAI_API_KEY=fake-do-not-print\n")
+        self.assert_block("ENV_LOCAL_INLINE_SECRET")
+
+    def test_duplicate_unit_environment_detected(self):
+        self.stage(".config/systemd/user/test.service", """[Service]
+ExecStart=/bin/true
+Environment=OPENAI_API_KEY=fake-do-not-print
+Environment=SAFE=1
+""")
+        self.assert_block("INLINE_UNIT_SECRET_FIELD")
+
     def test_docker_inline_auth_not_echoed(self):
         self.stage(".docker/config.json", '{"auths":{"ghcr.io":{"auth":"fake-do-not-print"}}}')
         self.assert_block("DOCKER_EMBEDDED_AUTH")
