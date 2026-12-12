@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Offline regression tests; fixtures are staged only in throwaway Git repos."""
+
 from __future__ import annotations
 
 import importlib.util
@@ -74,11 +75,14 @@ class HomePolicyTests(unittest.TestCase):
         self.assert_block("ENV_LOCAL_INLINE_SECRET")
 
     def test_duplicate_unit_environment_detected(self):
-        self.stage(".config/systemd/user/test.service", """[Service]
+        self.stage(
+            ".config/systemd/user/test.service",
+            """[Service]
 ExecStart=/bin/true
 Environment=OPENAI_API_KEY=fake-do-not-print
 Environment=SAFE=1
-""")
+""",
+        )
         self.assert_block("INLINE_UNIT_SECRET_FIELD")
 
     def test_docker_inline_auth_not_echoed(self):
@@ -104,14 +108,17 @@ Environment=SAFE=1
         self.assertEqual("PASS", policy.audit(self.root)["status"])
 
     def test_user_unit_inventory_no_command_leakage(self):
-        self.stage(".config/systemd/user/demo.service", """[Unit]
+        self.stage(
+            ".config/systemd/user/demo.service",
+            """[Unit]
 After=network-online.target
 Wants=network-online.target
 [Service]
 ExecStart=/bin/true --example
 [Install]
 WantedBy=default.target
-""")
+""",
+        )
         result = policy.audit(self.root)
         self.assertEqual("PASS", result["status"])
         unit = result["user_units"][0]
@@ -119,20 +126,26 @@ WantedBy=default.target
         self.assertNotIn("/bin/true", str(result))
 
     def test_repeated_systemd_dependencies_accumulate(self):
-        self.stage(".config/systemd/user/demo.service", """[Unit]
+        self.stage(
+            ".config/systemd/user/demo.service",
+            """[Unit]
 After=network-online.target
 After=graphical-session.target
 [Service]
 ExecStart=/bin/true
-""")
+""",
+        )
         unit = policy.audit(self.root)["user_units"][0]
         self.assertEqual(["graphical-session.target", "network-online.target"], unit["after"])
 
     def test_inline_user_service_secret_blocked(self):
-        self.stage(".config/systemd/user/demo.service", """[Service]
+        self.stage(
+            ".config/systemd/user/demo.service",
+            """[Service]
 ExecStart=/bin/true
 Environment=OPENAI_API_KEY=fake-do-not-print
-""")
+""",
+        )
         self.assert_block("INLINE_UNIT_SECRET_FIELD")
         self.assertNotIn("fake-do-not-print", str(policy.audit(self.root)))
 

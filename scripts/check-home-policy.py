@@ -4,6 +4,7 @@
 Not a credential scanner: use Gitleaks, SOPS and systemd-analyze.
 Only Git-index blobs are parsed; do not read live HOME files or run scripts.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -16,14 +17,24 @@ import subprocess
 import sys
 import tomllib
 
-LEGACY_REVIEW = frozenset({
-    ".env.local", ".config/pypoetry/auth.toml", ".docker/config.json",
-})
-PROHIBITED_EXACT = frozenset({
-    ".env", ".kube/config", ".config/gh/hosts.yml",
-    ".aws/credentials", ".config/sops/age/keys.txt",
-    ".terraform.d/credentials.tfrc.json", ".vault-token",
-})
+LEGACY_REVIEW = frozenset(
+    {
+        ".env.local",
+        ".config/pypoetry/auth.toml",
+        ".docker/config.json",
+    },
+)
+PROHIBITED_EXACT = frozenset(
+    {
+        ".env",
+        ".kube/config",
+        ".config/gh/hosts.yml",
+        ".aws/credentials",
+        ".config/sops/age/keys.txt",
+        ".terraform.d/credentials.tfrc.json",
+        ".vault-token",
+    },
+)
 SECRET_FIELD = re.compile(r"(?:TOKEN|SECRET|PASSWORD|PASSWD|API_?KEY|PRIVATE_KEY|CREDENTIAL)", re.I)
 NPM_AUTH = re.compile(r"^\s*[^#\s]*?(?:_authToken|_password|_auth)\s*=\s*(.*?)\s*$", re.I)
 SOPS_PLAINTEXT = re.compile(r"^\s*(?:client-key-data|token|password):\s*(?!ENC\[|\{|$)\S+", re.M)
@@ -36,7 +47,10 @@ def issue(level: str, code: str, path: str) -> dict[str, str]:
 def tracked(root: Path) -> list[str]:
     result = subprocess.run(
         ["git", "-C", str(root), "ls-files", "--cached", "-z", "--full-name"],
-        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=True, timeout=15,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        check=True,
+        timeout=15,
     )
     return sorted(p.decode("utf-8", errors="replace") for p in result.stdout.split(b"\0") if p)
 
@@ -49,22 +63,30 @@ def prohibited_path(path: str) -> bool:
         or path.startswith((".aws/", ".azure/", ".terraform.d/", ".gnupg/private-keys-v1.d/"))
         or path.startswith(".ssh/id_")
         or name.endswith((".tfstate", ".tfstate.backup", ".p12", ".pfx", ".key"))
-        or (name.startswith(".env.") and path not in LEGACY_REVIEW
-            and name not in {".env.example", ".env.sample", ".env.template"})
+        or (name.startswith(".env.") and path not in LEGACY_REVIEW and name not in {".env.example", ".env.sample", ".env.template"})
     )
 
 
 def audit_unit(content: str, rel: str) -> tuple[dict, list[dict]]:
     notes: list[dict] = []
-    unit: dict = {"name": Path(rel).name, "after": [], "wants": [], "requires": [],
-                  "part_of": [], "wanted_by": [], "has_exec_start": False,
-                  "uses_environment_file": False}
+    unit: dict = {
+        "name": Path(rel).name,
+        "after": [],
+        "wants": [],
+        "requires": [],
+        "part_of": [],
+        "wanted_by": [],
+        "has_exec_start": False,
+        "uses_environment_file": False,
+    }
     cfg = configparser.ConfigParser(interpolation=None, strict=False)
     try:
         cfg.read_string(content)
         for field, section, option in (
-            ("after", "Unit", "After"), ("wants", "Unit", "Wants"),
-            ("requires", "Unit", "Requires"), ("part_of", "Unit", "PartOf"),
+            ("after", "Unit", "After"),
+            ("wants", "Unit", "Wants"),
+            ("requires", "Unit", "Requires"),
+            ("part_of", "Unit", "PartOf"),
             ("wanted_by", "Install", "WantedBy"),
         ):
             # systemd accumulates repeated dependencies; an empty line resets.
@@ -95,7 +117,10 @@ def indexed_text(root: Path, rel: str) -> str:
     # Explicit stage-0 Git object, never the active file in $HOME.
     result = subprocess.run(
         ["git", "-C", str(root), "show", ":" + rel],
-        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=True, timeout=15,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        check=True,
+        timeout=15,
     )
     if len(result.stdout) > 1024 * 1024:
         raise ValueError("staged blob too large")
@@ -113,9 +138,17 @@ def audit(root: Path) -> dict:
         elif prohibited_path(rel):
             notes.append(issue("block", "TRACKED_PRIVATE_PATH", rel))
         # Only known config blobs are read; nothing is opened in the live HOME.
-        if not (rel in {".env.local", ".docker/config.json", ".config/pypoetry/auth.toml", ".npmrc",
-                        ".kube/config.sops.yaml"} or
-                (rel.startswith(".config/systemd/user/") and rel.endswith(".service"))):
+        if not (
+            rel
+            in {
+                ".env.local",
+                ".docker/config.json",
+                ".config/pypoetry/auth.toml",
+                ".npmrc",
+                ".kube/config.sops.yaml",
+            }
+            or (rel.startswith(".config/systemd/user/") and rel.endswith(".service"))
+        ):
             continue
         try:
             content = indexed_text(root, rel)
@@ -142,8 +175,7 @@ def audit(root: Path) -> dict:
         elif rel == ".config/pypoetry/auth.toml":
             try:
                 obj = tomllib.loads(content)
-                if any(isinstance(v, dict) and any(k in v for k in ("password", "token", "api-key"))
-                       for group in obj.values() if isinstance(group, dict) for v in group.values()):
+                if any(isinstance(v, dict) and any(k in v for k in ("password", "token", "api-key")) for group in obj.values() if isinstance(group, dict) for v in group.values()):
                     notes.append(issue("block", "POETRY_INLINE_CREDENTIAL", rel))
             except (OSError, ValueError):
                 notes.append(issue("block", "POETRY_CONFIG_INVALID", rel))
@@ -167,10 +199,12 @@ def audit(root: Path) -> dict:
             units.append(unit)
             notes.extend(findings)
     return {
-        "status": "BLOCKED" if any(n["level"] == "block" for n in notes)
-                  else "REVIEW" if notes else "PASS",
-        "source": "git-staged-index-only", "offline": True, "mutations": False,
-        "tracked_count": len(names), "findings": notes,
+        "status": "BLOCKED" if any(n["level"] == "block" for n in notes) else "REVIEW" if notes else "PASS",
+        "source": "git-staged-index-only",
+        "offline": True,
+        "mutations": False,
+        "tracked_count": len(names),
+        "findings": notes,
         "user_units": units,
         "limitations": "Only selected staged Git blobs parsed; no live HOME files opened or values output. Gitleaks/SOPS/systemd-analyze remain required.",
     }
@@ -189,13 +223,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.format == "json":
         print(json.dumps(result, indent=2, sort_keys=True))
     else:
-        print(f"{result['status']}: {result['tracked_count']} tracked paths; "
-              f"{len(result['user_units'])} user units; {len(result['findings'])} findings")
+        print(f"{result['status']}: {result['tracked_count']} tracked paths; {len(result['user_units'])} user units; {len(result['findings'])} findings")
         for note in result["findings"]:
             print(f"{note['level'].upper()} {note['code']}: {note['path']}")
         for unit in result["user_units"]:
-            print(f"UNIT {unit['name']}: after={','.join(unit['after']) or '-'} "
-                  f"wants={','.join(unit['wants']) or '-'}")
+            print(f"UNIT {unit['name']}: after={','.join(unit['after']) or '-'} wants={','.join(unit['wants']) or '-'}")
     return 2 if result["status"] == "BLOCKED" else 0
 
 

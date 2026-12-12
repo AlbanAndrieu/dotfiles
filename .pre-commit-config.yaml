@@ -403,7 +403,6 @@ repos:
         pass_filenames: false
         always_run: true
 
-
   ### Ansible ###
   # Disable because too slow
   # - repo: https://github.com/ansible-community/ansible-lint.git

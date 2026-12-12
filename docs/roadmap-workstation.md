@@ -24,9 +24,12 @@
 
 ## H13 / SAST-01 — ergonomie utilisateur et scans sources (08/12)
 
-P1 : réutiliser le [contrat commun SARIF / pilote Compose #559](https://github.com/AlbanAndrieu/nabla-compose/pull/559) sur clone personnel isolé de dotfiles, jamais HOME actif ou checkout Job. Opérateur : outil utilisateur approuvé et épinglé, aucune installation implicite, aucun accès aux secrets ou identités, aucun scan de fichiers ignorés/privés, aucun nouveau cron. Garder les hooks et le moteur pass-triage uniques, proposer uniquement commandes et reçus privés; tester en HOME temporaire avant recette. NOT_RUN.
+P1 : réutiliser le [contrat commun SARIF / pilote Compose #559](https://github.com/AlbanAndrieu/nabla-compose/pull/559) sur clone personnel isolé de dotfiles, jamais HOME actif ou checkout Job.
+Opérateur : outil utilisateur approuvé et épinglé, aucune installation implicite, aucun accès aux secrets ou identités, aucun scan de fichiers ignorés/privés, aucun nouveau cron. Garder les hooks et le moteur pass-triage uniques, proposer uniquement commandes et reçus privés; tester en HOME temporaire avant recette. NOT_RUN.
 
-Cible « Renovate du code source » : [OASIS SARIF 2.1.0 Errata 01](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html) et [schéma officiel épinglé](https://github.com/oasis-tcs/sarif-spec/blob/1742a253eb654bf8a4ed7c60eaef7412b2c23553/sarif-2.1/schema/sarif-schema-2.1.0.json) privilégiés pour rapports SAST, baselines et fixes. P1 : utiliser `validate`/`baseline` Compose sur clones jetables, contrôler les quatre états (`absent` ≠ résolu), préparer les fixes de règle SARIF ou IA locale via la factory. Vérifier chemins suivis, SHA, tests négatifs sur HOME temporaire et rescan de même profil; aucune application sur le HOME actif, aucun merge automatique. Mesurer l'évolution du backlog dans DefectDojo; runtime NOT_RUN.
+Cible « Renovate du code source » : [OASIS SARIF 2.1.0 Errata 01](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html) et [schéma officiel épinglé](https://github.com/oasis-tcs/sarif-spec/blob/1742a253eb654bf8a4ed7c60eaef7412b2c23553/sarif-2.1/schema/sarif-schema-2.1.0.json) privilégiés pour rapports SAST, baselines et fixes.
+P1 : utiliser `validate`/`baseline` Compose sur clones jetables, contrôler les quatre états (`absent` ≠ résolu), préparer les fixes de règle SARIF ou IA locale via la factory.
+Vérifier chemins suivis, SHA, tests négatifs sur HOME temporaire et rescan de même profil; aucune application sur le HOME actif, aucun merge automatique. Mesurer l'évolution du backlog dans DefectDojo; runtime NOT_RUN.
 
 ## HOME-01 — Précontrôle offline et composants mutualisés (12/12/2026)
 
