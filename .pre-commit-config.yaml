@@ -388,6 +388,21 @@ repos:
         language: pygrep
         exclude: ^(\.codex/config\.toml|\.mrtrust|\.config/systemd/user/.*|\.agents/skills/statusline/SKILL\.md|bin/check-terminal-config)$
 
+      # Repo = HOME on Ubuntu: audit only the staged index; never walk live HOME.
+      # Content scanner remains Gitleaks; this is a tracked-path/unit contract.
+      - id: home-staged-index-preflight
+        name: "🔐 home · Tracked paths and user-unit policy (offline)"
+        entry: python3 -B scripts/check-home-policy.py
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: home-staged-index-contract-tests
+        name: "🧪 home · Offline negative fixtures"
+        entry: python3 -B scripts/test-home-policy.py
+        language: system
+        pass_filenames: false
+        always_run: true
+
   ### Ansible ###
   # Disable because too slow
   # - repo: https://github.com/ansible-community/ansible-lint.git

@@ -37,3 +37,11 @@ python3 -B "$HOME/bin/inspect-workstation-system.py"
 ```
 
 Les résultats publiés sont des *observations*, jamais une preuve de conformité globale. Une version Git n'atteste pas d'un état actif. Pas de CI GitHub payante, pas d'automerge et pas de mutation sans intervention explicite.
+
+## Préparation de reprise (sans mutation)
+
+L'ancien `bootstrap.sh` par synchronisation `rsync` a été remplacé par
+un précontrôle hors ligne de l'index Git. Voir
+[bootstrap-home-offline](bootstrap-home-offline.md). La version active du HOME
+et les secrets n'y sont ni lus ni modifiés. Toute installation future
+(Chezmoi/Stow/Ansible) exige une recette et un rollback séparés.
