@@ -33,6 +33,18 @@ class HomePolicyTests(unittest.TestCase):
         self.assertEqual("BLOCKED", result["status"])
         self.assertIn(code, {x["code"] for x in result["findings"]})
 
+    def test_legacy_bootstrap_refuses_force_without_mutation(self):
+        bootstrap = MODULE_PATH.parents[1] / "bootstrap.sh"
+        result = subprocess.run(
+            ["bash", str(bootstrap), "--force"],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=5,
+        )
+        self.assertEqual(2, result.returncode)
+        self.assertIn("BLOCKED", result.stderr)
+
     def test_only_staged_paths_and_no_live_home_scan(self):
         self.stage("README.md", "public\n")
         (self.root / ".env.secret").write_text("NEVER_READ_ME=1\n")

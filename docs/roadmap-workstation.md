@@ -34,4 +34,4 @@ Cible « Renovate du code source » : [OASIS SARIF 2.1.0 Errata 01](https://docs
 - Contrats locaux Python standard library (index Git, chemins suivis et dépendances systemd), plus tests négatifs isolés ; aucune nouvelle bibliothèque ni scan récursif.
 - Gitleaks, SOPS, pre-commit, systemd, Ansible, Chezmoi/Stow et hyperfine retenus selon leur rôle ; pas de moteurs de secrets, système ou dotfiles maison.
 - Trois configurations historiquement versionnées demandent une migration sécurisée, et le mode Ubuntu `bypassPermissions` ne remplace pas l'isolation du poste professionnel.
-- CODED : code, documentation, hooks de recette ; TESTED local : tests Python isolés ; CI et runtime workstation NOT_RUN avant preuve au SHA exact ; DEPLOYED/ACCEPTED : NOT_RUN.
+- CODED : code, documentation, hooks de recette ; TESTED local : 14 tests Python isolés ; CI et runtime workstation NOT_RUN avant preuve au SHA exact ; DEPLOYED/ACCEPTED : NOT_RUN.
