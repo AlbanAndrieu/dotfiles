@@ -9,35 +9,24 @@
 
 **Warning:** If you want to give these dotfiles a try, you should first fork this repository, review the code, and remove things you don’t want or need. Don’t blindly use my settings unless you know what that entails. Use at your own risk!
 
-### Using Git and the bootstrap script
+### Nabla : contrôle sûr, sans installation implicite
 
-You can clone the repository wherever you want. (I like to keep it in `~/Projects/dotfiles`, with `~/dotfiles` as a symlink.) The bootstrapper script will pull in the latest version and copy the files to your home folder.
-
-```bash
-git clone https://github.com/mathiasbynens/dotfiles.git && cd dotfiles && source bootstrap.sh
-```
-
-To update, `cd` into your local `dotfiles` repository and then:
+Ce fork utilise Git directement dans le HOME sur Ubuntu ; l'ancien
+`bootstrap.sh` (copie par `rsync`) est désormais **désactivé** pour éviter
+d'écraser les configurations et secrets du poste. Ne pas utiliser les
+anciennes commandes `source bootstrap.sh`, `--force` ou un installateur
+`curl | sh` venant du dépôt upstream.
 
 ```bash
-source bootstrap.sh
+bash bootstrap.sh --check
+python3 -B scripts/test-home-policy.py
 ```
 
-Alternatively, to update while avoiding the confirmation prompt:
-
-```bash
-set -- -f; source bootstrap.sh
-```
-
-### Git-free install
-
-To install these dotfiles without Git:
-
-```bash
-cd; curl -#L https://github.com/mathiasbynens/dotfiles/tarball/main | tar -xzv --strip-components 1 --exclude={README.md,bootstrap.sh,.osx,LICENSE-MIT.txt}
-```
-
-To update later on, just run that command again.
+Il s'agit d'une **recette hors ligne**, pas d'une installation. Pour préparer
+une réinstallation Ubuntu / Mac et évaluer Chezmoi ou GNU Stow, consulter
+[bootstrap-home-offline](docs/bootstrap-home-offline.md) et
+[workstation-ownership](docs/workstation-ownership.md). Aucun script de ce
+dépôt ne doit déployer des secrets dans un environnement professionnel.
 
 ### Specify the `$PATH`
 
