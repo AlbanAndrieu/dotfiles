@@ -1,6 +1,10 @@
 # Docker Desktop (macOS) CLI tools; absent on Ubuntu
 [ -d "$HOME/.docker/bin" ] && export PATH="$PATH:$HOME/.docker/bin"
 
+# ~/.local/bin avant /usr/bin : le mise récent (~/.local/bin/mise) doit masquer celui
+# d'apt (/usr/bin/mise, trop ancien pour betterleaks et les mise.toml récents).
+export PATH="$HOME/.local/bin:$PATH";
+
 # Add `~/bin` to the `$PATH`
 export PATH="$HOME/bin:$PATH";
 

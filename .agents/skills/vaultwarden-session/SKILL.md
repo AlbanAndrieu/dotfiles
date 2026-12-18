@@ -28,6 +28,11 @@ Every use is checked with `bw unlock --check`.
 
 ## Rules
 
+- Put any secret step that needs more than one plain command in a script
+  committed in its repository, then run `bw-session run <script> [args]`.
+  Never inline `bash -c '…'`, `$(…)` or a pipeline that reads a secret: Claude
+  Code's permission rules match none of them, so each one makes the owner
+  approve the command by hand.
 - Run every secret step as `bw-session run <command>`, with the repository's
   own interpreter when it needs dependencies, e.g. in nabla-compose:
   `bw-session run .venv/bin/python scripts/secrets/materialize_runtime.py --app <app> --verify --ssh truenas`.

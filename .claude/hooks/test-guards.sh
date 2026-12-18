@@ -144,6 +144,16 @@ check "${apim}" 0 'gh workflow run apim-backup-daily'
 
 # The output scanner needs betterleaks; the fake token is built at run time so no file holds one.
 # The fixture repo has no .betterleaks.toml, so this also covers the default-rules fallback.
+# Terminal du propriétaire : aucune poussée, connexion maître ouverte ou non.
+terminal=guard-terminal-push.sh
+check "${terminal}" 2 'cd ~/w/x && git push origin HEAD:feat/x'
+check "${terminal}" 2 'git -C ~/w/x push -u origin feat/x'
+check "${terminal}" 2 'git-agent-push -u origin feat/x'
+check "${terminal}" 2 'ssh -fN git@github.com'
+check "${terminal}" 0 'ssht'
+check "${terminal}" 0 'git commit -m "docs: explain git push"'
+check "${terminal}" 0 'bw-unlock'
+
 if command -v betterleaks >/dev/null || mise which betterleaks >/dev/null 2>&1; then
   fake_token="sqp_$(openssl rand -hex 20)"
   leaked=$(jq -n --arg out "SONAR_TOKEN=${fake_token}" '{tool_response: {stdout: $out, stderr: ""}}' | "${hooks_dir}/scan-output-for-secrets.sh" | jq -r '.decision // empty')

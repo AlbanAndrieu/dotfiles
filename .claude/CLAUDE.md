@@ -28,7 +28,7 @@ Tout ce qui m'est adressé est en français, sans exception : messages, question
 
 Sur la workstation, quand la YubiKey est connectée (`ykman list` ou `gpg --card-status` la voit), agir sans demander confirmation :
 
-- **Git** : pousser les branches de travail et de PR après L2/L3 verts, puis rendre compte du SHA. Le push SSH passe par le terminal du propriétaire (hook `guard-yubikey-push.sh`).
+- **Git** : pousser les branches de travail et de PR après L2/L3 verts, puis rendre compte du SHA. Pousser avec `git-agent-push` (mêmes arguments que `git push`) : SSH si une connexion maître est ouverte, sinon HTTPS avec le jeton `gh`, sans invite. Ne jamais demander au propriétaire de pousser ni passer par son terminal (décision du 17/12/2026, hook `guard-terminal-push.sh`).
 - **TrueNAS** : SSH (`ssh truenas`, ControlMaster `ssht`) pour lectures, `check` puis `apply` des scripts versionnés, redémarrages et applies de configuration déjà mergée (skill `truenas-ops`).
 - **Vaultwarden** : lire et matérialiser les secrets via `bw-session run`, déverrouiller via `bw-unlock`.
 
@@ -54,3 +54,4 @@ Le skill spécialisé [Talos](../.agents/skills/talos-os-expert/SKILL.md) et les
 - Avant d'éditer : rebase après fetch de la base dans une worktree isolée, résoudre et tester les conflits. **Sur session cloud/distante (Codex)** : pas de force-push sans décision explicite et lease vérifiée (coordination entre agents distants qui ne partagent pas le checkout). **Sur la workstation connectée** (espaces de travail partagés par le propriétaire, un seul auteur à la fois) : un force-push avec lease vérifiée sur une branche de fonctionnalité/PR relève de l'autonomie, sans demander. Ne jamais toucher ni force-push la branche par défaut (`master`/`main`), dans aucun mode.
 - Grouper les petites corrections et la documentation liée dans **un lot cohérent testé**, puis publier une fois ; ne pas créer/pousser une micro-PR. Exceptions : correctif urgent de stabilité/sécurité en production ou migration interservices achevée avec dépendances mises à jour.
 - Aucun merge/Ready/CI automatique ; préserver les gates du dépôt. Si aucune PR ne convient, accumuler le travail plutôt que créer une PR de pure forme. Tests Workstation et runtime absents = `NOT_RUN`.
+- **Corps de PR** : charger le skill `mattpocock-skills:pr` avant de rédiger ou réécrire une description de PR, et la rédiger **en français**, titres compris (`## Résumé`, `## Preuves` avec **Avant** / **Après**, `## Risque de fusion` avec **Porte** réversible ou irréversible et **Rayon d'impact**), en gardant les preuves exigées par le dépôt (contrôles réellement exécutés, `NOT_RUN`, SHA). En contexte Job, la description reste en anglais.
