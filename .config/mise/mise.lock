@@ -53,7 +53,7 @@ provenance = "github-attestations"
 version = "2.91.0"
 backend = "pypi:azure-cli"
 specifiers = ["2.91.0"]
-uv = { path = "locks/azure-cli/2.91.0~40841de4", digest = "sha256:324f3e06d79a2ab2a34c94c05ddbcc2b006cedd8e4bbe672e1e49efcefb7c2b5" }
+uv = { path = "locks/azure-cli/2.91.0~40841de4", digest = "sha256:3e9225dd0c2a219b607b53c968b5bba871245dbe7e6996c2c205aea227fed9c2" }
 
 [tools.azure-cli.options]
 dependency_prereleases = "allow"
@@ -1147,7 +1147,7 @@ specifiers = ["3.34.0"]
 version = "1.38.0"
 backend = "pipx:yamllint"
 specifiers = ["latest"]
-uv = { path = "locks/pipx-yamllint/1.38.0", digest = "sha256:7fbcd37397eaf659a435531fb4fd04dd19179365c3a1f9a8b1bd123e0495325b" }
+uv = { path = "locks/pipx-yamllint/1.38.0", digest = "sha256:121caf1641b4f806800ab7ca8d9a9ed92b6d15631ba0ed299e9e2a17e1895a04" }
 
 [[tools.popeye]]
 version = "0.22.1"
