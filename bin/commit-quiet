@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# commit-quiet — `git commit` dont la sortie des hooks va dans un journal ; affiche seulement le SHA,
+# ou les hooks en échec et la fin du journal. Mêmes arguments que git commit (ex. -F fichier).
+# Journal : ${AGENT_LOG_DIR:-~/w/nabla-ops/logs}/commit-<dépôt>.log
+set -uo pipefail
+logdir=${AGENT_LOG_DIR:-$HOME/w/nabla-ops/logs}; mkdir -p "$logdir"
+log="$logdir/commit-$(basename "$(git rev-parse --show-toplevel)").log"
+if git commit "$@" > "$log" 2>&1; then
+  echo "COMMIT_OK $(git log -1 --format='%h %s')"
+else
+  rc=$?
+  echo "COMMIT_FAIL rc=$rc (journal : $log)"
+  grep -E 'Failed$|^- hook id:|files were modified' "$log" | head -20
+  tail -15 "$log"
+  exit "$rc"
+fi
