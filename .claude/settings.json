@@ -146,6 +146,11 @@
           },
           {
             "type": "command",
+            "command": "~/.claude/hooks/guard-truenas-ssh.sh",
+            "timeout": 10
+          },
+          {
+            "type": "command",
             "command": "/usr/bin/python3 -I ~/.claude/hooks/block-apim-writes.py",
             "timeout": 10,
             "onFailure": "block"
