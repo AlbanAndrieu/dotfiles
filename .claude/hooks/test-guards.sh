@@ -30,6 +30,11 @@ check() {
 GITHUB_SSH_CONTROL_HOST=git@yubikey-guard-test.invalid
 export GITHUB_SSH_CONTROL_HOST
 yubikey=guard-yubikey-push.sh
+# Global config that still rewrites pushes to SSH: the guard applies.
+printf '[url "git@github.com:"]\n  pushInsteadOf = "https://github.com/"\n' >"${fixture}/gitconfig-ssh"
+: >"${fixture}/gitconfig-https"
+GIT_CONFIG_GLOBAL=${fixture}/gitconfig-ssh
+export GIT_CONFIG_GLOBAL
 check "${yubikey}" 2 'git push -u origin feat/x'
 check "${yubikey}" 2 'git -C ~/w/nabla-openclaw push origin --delete old'
 check "${yubikey}" 2 'cd repo && git push 2>&1 | tail -2'
@@ -39,6 +44,11 @@ check "${yubikey}" 0 'git fetch origin && git pull --ff-only'
 check "${yubikey}" 0 'git commit -m "docs: explain git push"'
 check "${yubikey}" 0 'gh pr create --draft --title push'
 check "${yubikey}" 0 'ssh -o BatchMode=yes truenas uptime'
+# Pushes over HTTPS (no SSH rewrite): allowed; ssh to github.com stays guarded.
+GIT_CONFIG_GLOBAL=${fixture}/gitconfig-https
+check "${yubikey}" 0 'git push -u origin feat/x'
+check "${yubikey}" 2 'ssh -T git@github.com'
+unset GIT_CONFIG_GLOBAL
 
 gates=guard-quality-gates.sh
 check "${gates}" 2 'git commit --no-verify -m "x"'

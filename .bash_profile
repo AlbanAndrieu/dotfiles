@@ -8,6 +8,9 @@ export PATH="$PATH:$HOME/.docker/bin"
 # ~/.local/bin avant /usr/bin : le mise récent (~/.local/bin/mise) doit masquer celui
 # d'apt (/usr/bin/mise, trop ancien pour betterleaks et les mise.toml récents).
 export PATH="$HOME/.local/bin:$PATH";
+# Shims mise en fin de PATH : les shells non interactifs (agents) trouvent `just`, `uv`… sans
+# `mise activate` ; dans un shell interactif, mise activate garde la priorité.
+[ -d "$HOME/.local/share/mise/shims" ] && export PATH="$PATH:$HOME/.local/share/mise/shims"
 
 # Add `~/bin` to the `$PATH`
 export PATH="$HOME/bin:$PATH";

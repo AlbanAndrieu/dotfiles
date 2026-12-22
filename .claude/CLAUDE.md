@@ -55,3 +55,16 @@ Le skill spécialisé [Talos](../.agents/skills/talos-os-expert/SKILL.md) et les
 - Avant d'éditer : rebase après fetch de la base dans une worktree isolée, résoudre et tester les conflits. Pas de force-push sans décision explicite et lease vérifiée ; ne jamais toucher la branche par défaut.
 - Grouper les petites corrections et la documentation liée dans **un lot cohérent testé**, puis publier une fois ; ne pas créer/pousser une micro-PR. Exceptions : correctif urgent de stabilité/sécurité en production ou migration interservices achevée avec dépendances mises à jour.
 - Aucun merge/Ready/CI automatique ; préserver les gates du dépôt. Si aucune PR ne convient, accumuler le travail plutôt que créer une PR de pure forme. Tests Workstation et runtime absents = `NOT_RUN`.
+
+## Économie de tokens (décision du 22/12/2026)
+
+Le token coûte bien plus cher que le CPU local : confier au CPU tout ce qu'un script fait seul.
+
+- **Attentes** (CI, gate, déploiement) : commande en arrière-plan (`gh pr checks <n> --watch --fail-fast`, `just test`, `run_in_background`), jamais un tour de modèle par sondage.
+- **Sessions filles et sous-agents** : ne finir un tour que terminé, bloqué ou en attente du propriétaire ; pas de note de progression seule. Le relais d'une note tient en une ligne, en effort bas.
+- **Une session par sujet** : un sujet terminé, le suivant part dans une session neuve plutôt que de faire grossir le contexte jusqu'à la compaction.
+- **Diagnostics** : scripts qui sortent un résumé de quelques lignes (`~/w/nabla-ops/scripts/status-all.sh`) plutôt que des journaux entiers relus par le modèle.
+- **Modèle et effort** : sous-agents en lecture seule et suivi de CI sur un modèle moins cher (sonnet, haiku) ; Opus pour la conception.
+- **Questions** : une décision en attente se pose une seule fois ; ne pas la répéter à chaque tour.
+- **Cause première au premier tour** : corriger la source (configuration, script partagé) plutôt qu'un contournement suivi d'un second correctif.
+- **Hôte injoignable** (tunnel TrueNAS fermé, YubiKey absente) : constater une fois, marquer `NOT_RUN`, continuer sans relancer.
