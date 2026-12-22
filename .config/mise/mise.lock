@@ -1147,7 +1147,9 @@ specifiers = ["3.34.0"]
 version = "1.38.0"
 backend = "pipx:yamllint"
 specifiers = ["latest"]
-uv = { path = "locks/pipx-yamllint/1.38.0", digest = "sha256:121caf1641b4f806800ab7ca8d9a9ed92b6d15631ba0ed299e9e2a17e1895a04" }
+
+[tools."pipx:yamllint".options]
+uvx_args = "--python 3.14"
 
 [[tools.popeye]]
 version = "0.22.1"
