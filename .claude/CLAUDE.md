@@ -72,4 +72,9 @@ Le token coûte bien plus cher que le CPU local : confier au CPU tout ce qu'un s
 - **Modèle et effort** : sous-agents en lecture seule et suivi de CI sur un modèle moins cher (sonnet, haiku) ; Opus pour la conception.
 - **Questions** : une décision en attente se pose une seule fois ; ne pas la répéter à chaque tour.
 - **Cause première au premier tour** : corriger la source (configuration, script partagé) plutôt qu'un contournement suivi d'un second correctif.
+- **Checkout partagé entre sessions** : une autre session peut changer de branche ; vérifier la branche dans la même commande que le commit (`[ "$(git branch --show-current)" = <branche> ] && git commit …`).
 - **Hôte injoignable** (tunnel TrueNAS fermé, YubiKey absente) : constater une fois, marquer `NOT_RUN`, continuer sans relancer.
+- **Outils résumés de `~/bin`** (sortie de quelques lignes, journal complet dans `~/w/nabla-ops/logs/`) : `git-agent-push [--stash] <args>` pour tout push, directement depuis Bash (HTTPS, `--stash` si un gate exige un checkout propre) ; `commit-quiet -F <msg>` au lieu de `git commit` ; `test-summary <dépôt> [script] [--ci]` (Node 24, registre npm public si Nexus injoignable) ; `ci-failures <owner/repo> <PR|run:ID>` au lieu de lire les journaux CI.
+- **Sorties bornées** : jamais `Read` sur un binaire ou un fichier de `public/assets/` ; lire par plages (`offset`/`limit`) ; filtrer les commandes bavardes (`| tail`, `grep -c`) ; ne pas relire un fichier qu'on vient d'éditer.
+- **Moins d'allers-retours** : regrouper les commandes indépendantes dans un même message ou un script ; vérifier l'état de la PR (`gh pr view --json state`) juste avant de pousser, une PR fusionnée entre-temps fait tout recommencer.
+- **Jamais `git -c` pour l'URL de push ou l'authentification** : transmis aux sous-processus, les tests du hook pre-push qui poussent vers des dépôts de test en héritent (incident du 22/12/2026).
