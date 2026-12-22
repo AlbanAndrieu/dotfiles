@@ -24,11 +24,11 @@ class SshtHoldContract(unittest.TestCase):
         (stubs / "ssh").write_text(
             f'#!/bin/sh\necho "ssh $*" >> "{self.log}"\n'
             'if [ "$1" = -G ]; then printf "hostname 172.17.0.24\\nport 9922\\ncontrolpath /nonexistent/cm\\n"; fi\n'
-            'if [ "$1 $2" = "-O check" ]; then exit "${SSH_CHECK_RC:-0}"; fi\n'
+            'if [ "$1 $2" = "-O check" ]; then exit "${SSH_CHECK_RC:-0}"; fi\n',
         )
         # Une connexion TCP vers 9922 (pid 4242) sans socket d'écoute : orpheline.
         (stubs / "ss").write_text(
-            '#!/bin/sh\ncase "$1" in -tnpH) echo "ESTAB 0 0 10.0.0.5:5 172.17.0.24:9922 users:((\\"ssh\\",pid=4242,fd=3))" ;; esac\n'
+            '#!/bin/sh\ncase "$1" in -tnpH) echo "ESTAB 0 0 10.0.0.5:5 172.17.0.24:9922 users:((\\"ssh\\",pid=4242,fd=3))" ;; esac\n',
         )
         self.env = {**os.environ, "PATH": f"{stubs}:{os.environ['PATH']}"}
 
