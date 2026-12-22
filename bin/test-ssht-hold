@@ -16,10 +16,20 @@ class SshtHoldContract(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         stubs = Path(self.tmp.name)
         self.log = stubs / "calls.log"
-        for name in ("ssh", "systemctl", "systemd-run", "logger"):
+        for name in ("ssh", "systemctl", "systemd-run", "logger", "ss", "ps"):
             stub = stubs / name
             stub.write_text(f'#!/bin/sh\necho "{name} $*" >> "{self.log}"\n')
             stub.chmod(0o755)
+        # ssh -G décrit l'hôte ; ssh -O check rend SSH_CHECK_RC (0 : connexion maître ouverte).
+        (stubs / "ssh").write_text(
+            f'#!/bin/sh\necho "ssh $*" >> "{self.log}"\n'
+            'if [ "$1" = -G ]; then printf "hostname 172.17.0.24\\nport 9922\\ncontrolpath /nonexistent/cm\\n"; fi\n'
+            'if [ "$1 $2" = "-O check" ]; then exit "${SSH_CHECK_RC:-0}"; fi\n'
+        )
+        # Une connexion TCP vers 9922 (pid 4242) sans socket d'écoute : orpheline.
+        (stubs / "ss").write_text(
+            '#!/bin/sh\ncase "$1" in -tnpH) echo "ESTAB 0 0 10.0.0.5:5 172.17.0.24:9922 users:((\\"ssh\\",pid=4242,fd=3))" ;; esac\n'
+        )
         self.env = {**os.environ, "PATH": f"{stubs}:{os.environ['PATH']}"}
 
     def run_hold(self, *args):
@@ -39,7 +49,7 @@ class SshtHoldContract(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         calls = self.calls()
         self.assertIn("ssh -O exit truenas", calls)
-        self.assertRegex(calls, r"ssh -fN -o ControlMaster=yes -o ControlPersist=8\d{5}s ")
+        self.assertRegex(calls, r"ssh -fN -o ControlMaster=auto -o ControlPersist=8\d{5}s ")
         self.assertRegex(calls, r"systemd-run --user .*--unit=ssht-hold-truenas --on-calendar=\d{4}-\d\d-\d\d .* ssh -O exit truenas")
 
     def test_refuses_past_too_long_and_unreadable_dates(self):
@@ -48,6 +58,28 @@ class SshtHoldContract(unittest.TestCase):
                 result = self.run_hold(when)
                 self.assertEqual(result.returncode, 2)
                 self.assertNotIn("ssh -fN", self.calls())
+
+    def test_open_keeps_a_live_master(self):
+        result = self.run_hold("--open")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("ssh -fN", self.calls())
+
+    def test_open_replaces_a_dead_socket_with_auto(self):
+        # ControlMaster=yes garderait le socket mort et ouvrirait une connexion non partagée.
+        self.env["SSH_CHECK_RC"] = "255"
+        result = self.run_hold("--open")
+        self.assertEqual(result.returncode, 255)
+        self.assertIn("ssh -fN -o ControlMaster=auto truenas", self.calls())
+        self.assertNotIn("ControlMaster=yes", self.calls())
+        self.assertNotIn("ControlPersist", self.calls())
+
+    def test_status_reports_missing_master_and_orphan(self):
+        self.env["SSH_CHECK_RC"] = "255"
+        result = self.run_hold("--status")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("connexion maître : absente", result.stdout)
+        self.assertIn("pid 4242", result.stdout)
+        self.assertNotIn("ssh -fN", self.calls())
 
     def test_cancel_stops_timer_and_master(self):
         result = self.run_hold("--cancel")

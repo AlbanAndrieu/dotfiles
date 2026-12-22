@@ -1,8 +1,14 @@
 #!/usr/bin/env bash
-# Vacation exception for `ssht`: keep the TrueNAS SSH master open until a date.
-# The master is opened now (one YubiKey PIN + touch at the desk); no new touch is needed
-# while it lives. Meanwhile any process of this user can run commands on the host through
-# the socket: the window is capped, logged to the journal and hard-closed by a user timer.
+# Point de contrôle unique de la connexion maître SSH TrueNAS (port 9922, clé sur la YubiKey).
+# --open (alias `ssht`) : ouvre la connexion maître si elle manque, un PIN + une touche, durée
+#   ControlPersist de ~/.ssh/config (7 j).
+# --status : explique une connexion absente (socket mort, connexion orpheline) ; le hook
+#   ~/.claude/hooks/guard-truenas-ssh.sh l'affiche aux agents.
+# <date> : exception vacances, ouverte jusqu'à cette date puis fermée par un minuteur utilisateur ;
+#   tout processus de cet utilisateur passe par le socket pendant ce temps, d'où le plafond et le journal.
+# ControlMaster=auto, jamais yes : avec yes, un socket mort laissé par une connexion précédente
+# fait répondre « ControlSocket already exists, disabling multiplexing » et la nouvelle connexion,
+# authentifiée, ne se partage pas (20/12/2026 : pid 1935283 orphelin). auto supprime le socket mort.
 set -euo pipefail
 
 host="${2:-truenas}"
@@ -10,17 +16,42 @@ max_days=31
 unit="ssht-hold-${host//[^A-Za-z0-9_-]/_}"
 
 usage() {
-  echo "Usage: ssht-hold YYYY-MM-DD[ HH:MM] [host]   open until that date (max ${max_days} days)" >&2
+  echo "Usage: ssht-hold --open [host]                 ouvre la connexion maître si elle manque (ssht)" >&2
+  echo "       ssht-hold YYYY-MM-DD[ HH:MM] [host]   ouverte jusqu'à cette date (max ${max_days} jours)" >&2
   echo "       ssht-hold --status [host] | --cancel [host]" >&2
   exit 2
+}
+
+status() {
+  local cfg path target pid
+  cfg="$(ssh -G "${host}" 2>/dev/null)"
+  path="$(awk '$1 == "controlpath" {print $2}' <<<"${cfg}")"
+  target="$(awk '$1 == "hostname" {h = $2} $1 == "port" {p = $2} END {print h, p}' <<<"${cfg}")"
+  if ssh -O check "${host}" 2>/dev/null; then
+    echo "connexion maître : ouverte (${path})"
+  elif [[ -S "${path}" ]]; then
+    echo "connexion maître : socket mort (${path}) ; ssht le remplace (PIN + touche)"
+  else
+    echo "connexion maître : absente ; le propriétaire lance ssht (PIN + touche)"
+  fi
+  # Une connexion TCP authentifiée sans socket d'écoute ne sert qu'à elle-même.
+  for pid in $(ss -tnpH dst "${target% *}" dport = ":${target#* }" 2>/dev/null | grep -o 'pid=[0-9]*' | cut -d= -f2 | sort -u); do
+    ss -xlpH 2>/dev/null | grep -q "pid=${pid}," && continue
+    echo "connexion sans socket de partage : pid ${pid}, depuis $(ps -o lstart= -p "${pid}") ; inutilisable par les autres sessions"
+  done
+  systemctl --user list-timers "${unit}.timer" --no-pager 2>/dev/null | grep -F "${unit}" || true
 }
 
 case "${1:-}" in
   ''|-h|--help) usage ;;
   --status)
-    ssh -O check "${host}" || true
-    systemctl --user list-timers "${unit}.timer" --no-pager
+    status
     exit 0 ;;
+  --open)
+    ssh -O check "${host}" 2>/dev/null && exit 0
+    ssh -fN -o ControlMaster=auto "${host}"
+    ssh -O check "${host}"
+    exit ;;
   --cancel)
     systemctl --user stop "${unit}.timer" 2>/dev/null || true
     ssh -O exit "${host}" || true
@@ -34,9 +65,9 @@ secs=$((end - $(date +%s)))
 ((secs <= max_days * 86400)) || { echo "ERROR: more than ${max_days} days, renew it instead" >&2; exit 2; }
 until_txt="$(date -d "@${end}" '+%F %T')"
 
-# A running master keeps the ControlPersist it was opened with (4h for ssht): reopen it.
+# A running master keeps the ControlPersist it was opened with (7 d for ssht): reopen it.
 ssh -O exit "${host}" 2>/dev/null || true
-ssh -fN -o ControlMaster=yes -o ControlPersist="${secs}s" \
+ssh -fN -o ControlMaster=auto -o ControlPersist="${secs}s" \
   -o ServerAliveInterval=60 -o ServerAliveCountMax=5 "${host}"
 
 # ControlPersist only counts idle time, so late use would outlive the window: hard stop at the end.

@@ -29,7 +29,7 @@ Tout ce qui m'est adressé est en français, sans exception : messages, question
 Sur la workstation, quand la YubiKey est connectée (`ykman list` ou `gpg --card-status` la voit), agir sans demander confirmation :
 
 - **Git** : pousser les branches de travail et de PR après L2/L3 verts, puis rendre compte du SHA. Le push SSH passe par le terminal du propriétaire (hook `guard-yubikey-push.sh`).
-- **TrueNAS** : SSH sur le port 9922 (`ssh -o BatchMode=yes truenas`) par la connexion maître partagée que le propriétaire ouvre avec `ssht`. Ne jamais la fermer, en ouvrir une seconde, tuer des processus ssh ni supprimer `~/.ssh/cm-*` (hook `guard-truenas-ssh.sh`) ; sans connexion maître, `NOT_RUN`. Usages : `check` puis `apply` des scripts versionnés, redémarrages et applies de configuration déjà mergée (skill `truenas-ops`).
+- **TrueNAS** : SSH sur le port 9922 (`ssh -o BatchMode=yes truenas`) par la connexion maître partagée que le propriétaire ouvre avec `ssht`. Ne jamais la fermer, en ouvrir une seconde, tuer des processus ssh ni supprimer `~/.ssh/cm-*` (hook `guard-truenas-ssh.sh`) ; sans connexion maître, `NOT_RUN` avec le diagnostic de `~/bin/ssht-hold --status`. Usages : `check` puis `apply` des scripts versionnés, redémarrages et applies de configuration déjà mergée (skill `truenas-ops`).
 - **Vaultwarden** : lire et matérialiser les secrets via `bw-session run`, déverrouiller via `bw-unlock`.
 
 Si la YubiKey est absente ou qu'une opération attend le PIN/la touche sans réponse, ne pas insister : marquer l'étape `NOT_RUN`, continuer le reste et la noter pour le bilan. Restent toujours au propriétaire : merge, force-push sans lease, push sur `master`/`main`, rotation de secret, nouvelle exposition WAN, suppression de données.

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests de non-régression de guard-truenas-ssh.sh : bash ~/.claude/hooks/test-guard-truenas-ssh.sh
 # Chaque cas passe un appel Bash au hook et vérifie qu'il est bloqué (2) ou permis (0).
-# shellcheck disable=SC2016 # les cas sont des commandes littérales : leurs $VARS ne doivent pas s'étendre
+# shellcheck disable=SC2016,SC2088 # les cas sont des commandes littérales : ni $VARS ni ~ ne doivent s'étendre
 set -uo pipefail
 
 hook=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/guard-truenas-ssh.sh
@@ -41,6 +41,9 @@ check 0 'pgrep -af ssh'
 check 0 'git commit -m "fix: ne plus faire pkill ssh"'
 check 0 'pkill -f vite'
 # Heredoc : texte pour python3/cat (permis), commandes pour un shell ou ssh (contrôlées).
+# Seul le lecteur du heredoc compte, pas un `bash` plus tôt sur la ligne (22/12 : faux positif).
+check 0 $'bash t.sh && cat > m.txt <<\'EOF\'\n  ssht-hold --status ; ssht-hold lancé\nkillall ssh\nEOF'
+check 2 $'cat <<\'EOF\' | bash\npkill -f ssh\nEOF'
 check 0 $'python3 - <<\'EOF\'\nnote = """never pkill -f ssh, never ssh -O exit truenas"""\nEOF\necho fini'
 check 0 $'cat > notes.md <<EOF\nkillall ssh\nrm ~/.ssh/cm-x@h:22\nEOF'
 check 2 $'cat > notes.md <<EOF\ntexte\nEOF\npkill -f ssh'
@@ -61,6 +64,22 @@ check 0 'ssh -o BatchMode=yes github.com'
 check 0 'just truenas-apply-heartbeat'
 check 0 'ssh-keygen -lf ~/.ssh/known_hosts'
 check 0 'echo truenas'
+# 5. ssht-hold : lancé, seul --status passe ; lu ou cité, il reste permis.
+check 2 'ssht-hold --open'
+check 2 '~/bin/ssht-hold --cancel'
+check 2 'ssht-hold "2027-01-05 18:00"'
+check 2 'ssht-hold --status; bash ~/bin/ssht-hold --cancel truenas'
+check 0 '~/bin/ssht-hold --status'
+check 0 'ssht-hold --status truenas | head'
+check 0 'shellcheck ~/bin/ssht-hold && python3 ~/bin/test-ssht-hold'
+check 0 'git add bin/ssht-hold bin/test-ssht-hold'
+
+# Le refus « aucune connexion maître » affiche le diagnostic de ssht-hold --status.
+message=$(jq -n '{tool_input: {command: "ssh truenas hostname"}}' | "${hook}" 2>&1 >/dev/null)
+grep -q 'connexion maître : absente' <<<"${message}" || {
+  echo "FAIL : diagnostic ssht-hold absent du refus"
+  failures=$((failures + 1))
+}
 
 # Avec une connexion maître ouverte, la même commande passe (hôte de contrôle factice : `ssh` simulé).
 fake=$(mktemp -d -p "${HOME}/w/nabla-ops/tmp" 2>/dev/null || mktemp -d)
