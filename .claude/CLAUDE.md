@@ -68,7 +68,7 @@ Le token coûte bien plus cher que le CPU local : confier au CPU tout ce qu'un s
 - **Attentes** (CI, gate, déploiement) : commande en arrière-plan (`gh pr checks <n> --watch --fail-fast`, `just test`, `run_in_background`), jamais un tour de modèle par sondage.
 - **Sessions filles et sous-agents** : ne finir un tour que terminé, bloqué ou en attente du propriétaire ; pas de note de progression seule. Le relais d'une note tient en une ligne, en effort bas.
 - **Une session par sujet** : un sujet terminé, le suivant part dans une session neuve plutôt que de faire grossir le contexte jusqu'à la compaction.
-- **Diagnostics** : scripts qui sortent un résumé de quelques lignes (`~/w/nabla-ops/scripts/status-all.sh`) plutôt que des journaux entiers relus par le modèle.
+- **Diagnostics** : scripts qui sortent un résumé de quelques lignes (`~/w/nabla-ops/scripts/status-all.sh`) ; cause d'un échec CI en une ligne par bonsai local (`~/w/nabla-ops/scripts/ci-cause.sh <dépôt> <PR>`), plutôt que des journaux entiers relus par le modèle.
 - **Modèle et effort** : sous-agents en lecture seule et suivi de CI sur un modèle moins cher (sonnet, haiku) ; Opus pour la conception.
 - **Questions** : une décision en attente se pose une seule fois ; ne pas la répéter à chaque tour.
 - **Cause première au premier tour** : corriger la source (configuration, script partagé) plutôt qu'un contournement suivi d'un second correctif.
