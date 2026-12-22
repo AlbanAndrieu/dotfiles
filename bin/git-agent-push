@@ -13,7 +13,10 @@
 set -uo pipefail
 
 stash=0
-if [[ ${1:-} == --stash ]]; then stash=1; shift; fi
+if [[ ${1:-} == --stash ]]; then
+  stash=1
+  shift
+fi
 
 stashed=0
 if ((stash)) && [[ -n "$(git status --porcelain)" ]]; then

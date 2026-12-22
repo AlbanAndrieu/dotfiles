@@ -77,7 +77,7 @@ class PortabilityContract(unittest.TestCase):
 class AgentIndexContract(unittest.TestCase):
     def test_first_line_skips_shebang_and_directives(self):
         first_line = runpy.run_path(str(BIN / "agent-index"), run_name="index")["first_line"]
-        self.assertEqual(first_line('#!/usr/bin/env bash\nset -euo pipefail\n# Fait X.\n'), "Fait X.")
+        self.assertEqual(first_line("#!/usr/bin/env bash\nset -euo pipefail\n# Fait X.\n"), "Fait X.")
         self.assertEqual(first_line('#!/usr/bin/env python3\n"""Importe Y."""\n'), "Importe Y.")
         self.assertEqual(first_line("#!/bin/sh\necho hi\n"), "")
 

@@ -19,8 +19,7 @@ import sys
 
 HOME = Path.home()
 WORK = Path(os.environ.get("AGENT_WORK_DIR", HOME / "w"))
-DEFAULT_REPOS = ("nabla-compose fastapi-sample nabla-openclaw nabla-site-alban nabla-site-bababou "
-                 "ansible-workstation nabla-yubikey")
+DEFAULT_REPOS = "nabla-compose fastapi-sample nabla-openclaw nabla-site-alban nabla-site-bababou ansible-workstation nabla-yubikey"
 SCRIPT_DIRS = ("scripts/", "bin/")
 SCRIPT_EXT = {".py", ".sh", ".mjs", ".cjs", ".js", ".ts", ""}
 MAX = 160
@@ -29,7 +28,7 @@ MAX = 160
 def first_line(text: str) -> str:
     """Première ligne utile : docstring, ou commentaire hors shebang et directives."""
     for raw in text.splitlines()[:25]:
-        line = raw.strip().strip('"\'').strip()
+        line = raw.strip().strip("\"'").strip()
         if not line or line.startswith(("#!", "set -", "from __future", "import ", "// @ts-")):
             continue
         if line.startswith(("#", "//", "/*", "*")):

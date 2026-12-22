@@ -9,8 +9,16 @@ yes_no() { "$@" >/dev/null 2>&1 && echo OK || echo ABSENT; }
 # SKIP : outil absent de cet hôte (devbox, poste sans YubiKey) ; ce n'est pas une panne.
 has() { command -v "$1" >/dev/null 2>&1; }
 
-if has ykman; then ok yubikey "$(ykman list 2>/dev/null | grep -q . && echo OK || echo ABSENT)"; else ok yubikey SKIP; fi
-if [[ -x "${HOME}/bin/bw-session" ]]; then ok vaultwarden "$(yes_no "${HOME}/bin/bw-session" check)"; else ok vaultwarden SKIP; fi
+if has ykman; then
+  ok yubikey "$(ykman list 2>/dev/null | grep -q . && echo OK || echo ABSENT)"
+else
+  ok yubikey SKIP
+fi
+if [[ -x "${HOME}/bin/bw-session" ]]; then
+  ok vaultwarden "$(yes_no "${HOME}/bin/bw-session" check)"
+else
+  ok vaultwarden SKIP
+fi
 if grep -qs "^Host .*truenas" "${HOME}/.ssh/config"; then
   ok ssh-truenas "$(yes_no ssh -O check truenas) (ssht pour ouvrir)"
 else
