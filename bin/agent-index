@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""Index des skills et scripts de tous les dépôts, pour qu'un agent fasse un grep
+d'une ligne au lieu de lire des fichiers (CPU local contre tokens).
+
+Écrit dans $AGENT_INDEX_DIR (défaut ~/w/nabla-ops/index) :
+- skills.tsv  : dépôt, nom, description (160 car.), chemin de chaque SKILL.md ;
+- scripts.tsv : dépôt, chemin, première ligne de docstring ou de commentaire.
+
+Seuls les fichiers suivis par Git sont lus (git ls-files) : pas de scan récursif.
+"""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+HOME = Path.home()
+WORK = HOME / "w"
+DEFAULT_REPOS = ("nabla-compose fastapi-sample nabla-openclaw nabla-site-alban nabla-site-bababou "
+                 "ansible-workstation nabla-yubikey")
+SCRIPT_DIRS = ("scripts/", "bin/")
+SCRIPT_EXT = {".py", ".sh", ".mjs", ".cjs", ".js", ".ts", ""}
+MAX = 160
+
+
+def first_line(text: str) -> str:
+    """Première ligne utile : docstring, ou commentaire hors shebang et directives."""
+    for raw in text.splitlines()[:25]:
+        line = raw.strip().strip('"\'').strip()
+        if not line or line.startswith(("#!", "set -", "from __future", "import ", "// @ts-")):
+            continue
+        if line.startswith(("#", "//", "/*", "*")):
+            line = line.lstrip("#/* ").strip()
+            if line and not line.startswith(("shellcheck", "eslint", "-*-", "noqa")):
+                return line[:MAX]
+            continue
+        if raw.lstrip().startswith(('"""', "'''")) or raw.strip().startswith('"'):
+            return line[:MAX]
+        return ""
+    return ""
+
+
+def frontmatter(text: str) -> tuple[str, str]:
+    name = re.search(r"^name:\s*(.+)$", text, re.M)
+    desc = re.search(r"^description:\s*(.+)$", text, re.M)
+    return (name[1].strip() if name else ""), (desc[1].strip().strip('"')[:MAX] if desc else "")
+
+
+def tracked(repo: Path) -> list[str]:
+    result = subprocess.run(["git", "-C", str(repo), "ls-files"], capture_output=True, text=True, check=False)
+    return result.stdout.splitlines() if result.returncode == 0 else []
+
+
+def clean(value: str) -> str:
+    return value.replace("\t", " ").replace("\n", " ")
+
+
+def index(repos: dict[str, Path]) -> tuple[list[str], list[str]]:
+    skills, scripts = [], []
+    for label, repo in repos.items():
+        for rel in tracked(repo):
+            path = repo / rel
+            if path.is_symlink() or not path.is_file():
+                continue
+            if rel.endswith("SKILL.md") and "/references/" not in rel:
+                name, desc = frontmatter(path.read_text(encoding="utf-8", errors="replace")[:4000])
+                skills.append("\t".join(map(clean, (label, name or path.parent.name, desc, str(path)))))
+            elif rel.startswith(SCRIPT_DIRS) and Path(rel).suffix in SCRIPT_EXT and "/test" not in rel:
+                head = path.read_text(encoding="utf-8", errors="replace")[:3000]
+                scripts.append("\t".join(map(clean, (label, rel, first_line(head)))))
+    return skills, scripts
+
+
+def main() -> int:
+    names = os.environ.get("AGENT_INDEX_REPOS", DEFAULT_REPOS).split()
+    repos = {name: WORK / name for name in names if (WORK / name / ".git").exists()}
+    repos["dotfiles"] = HOME
+    out = Path(os.environ.get("AGENT_INDEX_DIR", WORK / "nabla-ops" / "index"))
+    out.mkdir(parents=True, exist_ok=True)
+    skills, scripts = index(repos)
+    # Les skills utilisateur (~/.claude/skills) ne sont pas suivis par un dépôt.
+    for skill in sorted((HOME / ".claude" / "skills").glob("*/SKILL.md")):
+        name, desc = frontmatter(skill.read_text(encoding="utf-8", errors="replace")[:4000])
+        skills.append("\t".join(map(clean, ("user", name or skill.parent.name, desc, str(skill)))))
+    (out / "skills.tsv").write_text("\n".join(sorted(set(skills))) + "\n", encoding="utf-8")
+    (out / "scripts.tsv").write_text("\n".join(sorted(scripts)) + "\n", encoding="utf-8")
+    print(f"INDEX: repos={len(repos)} skills={len(set(skills))} scripts={len(scripts)} dir={out}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

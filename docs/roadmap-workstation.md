@@ -38,3 +38,22 @@ Vérifier chemins suivis, SHA, tests négatifs sur HOME temporaire et rescan de 
 - Gitleaks, SOPS, pre-commit, systemd, Ansible, Chezmoi/Stow et hyperfine retenus selon leur rôle ; pas de moteurs de secrets, système ou dotfiles maison.
 - Trois configurations historiquement versionnées demandent une migration sécurisée, et le mode Ubuntu `bypassPermissions` ne remplace pas l'isolation du poste professionnel.
 - CODED : code, documentation, hooks de recette ; TESTED local : 15 tests Python isolés ; CI et runtime workstation NOT_RUN avant preuve au SHA exact ; DEPLOYED/ACCEPTED : NOT_RUN.
+
+## AGENT-01 — Coût des sessions d'agent (22/12/2026)
+
+Mesure sur une session longue : 1 268 appels Bash, ~550 k tokens de sorties d'outils, dont 38 sorties de plus de 8 k caractères.
+
+- **CODED / TESTED local** : trois outils dans `bin/`, consigne dans `.claude/CLAUDE.md`, 4 tests dans `bin/test-ops-run`.
+  - `ops-run` : journal complet, résumé borné.
+  - `agent-index` : index TSV des skills et des scripts de tous les dépôts.
+  - `nabla-status` : YubiKey, Vaultwarden, SSH TrueNAS, LAN, DefectDojo et PR ouvertes en un seul appel.
+- **À faire par le propriétaire (permissions)** : un agent ne modifie pas ses propres permissions. Ajouter à `permissions.additionalDirectories` de `.claude/settings.json` :
+  - `nabla-compose-ops`, `fastapi-sample-ops`, `dotfiles-ops` et `ansible-workstation-ops`, sous `/workspace/users/albandrieu30/` ;
+  - `nabla-ops` y est déjà.
+
+  Puis choisir le mode `acceptEdits` ou `auto` dans l'app. Critère de fin : plus aucune demande de validation pour un fichier de travail sous `~/w/*-ops`.
+- **À faire** : désactiver les connecteurs MCP inutilisés dans les projets perso (Datadog, Retool, Microsoft 365, Notion, Slack). Leurs listes d'outils sont rechargées à chaque tour.
+- **À faire** : régénérer l'index par un timer `systemd --user` quotidien. Pour l'instant, c'est `nabla-status` qui le régénère quand il a plus de 24 h.
+- **Corrections livrées dans les dépôts concernés** :
+  - `.envrc` du site : mises à jour pip une fois par jour, pour que le terminal démarre sans Nexus ;
+  - porte pre-push nabla-compose : verdict réutilisé pour le même SHA.

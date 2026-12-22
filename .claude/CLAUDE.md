@@ -15,6 +15,10 @@ Tout ce qui m'est adressé est en français, sans exception : messages, question
 - **Claude Code sur workstation réellement connectée** : choisir explicitement `AGENT_EXECUTION_MODE=workstation`; utiliser CPU local, outils déjà installés, `uv`/Just/mise, tests ciblés et sondes LAN à délai borné. Seul un accès réellement vérifié autorise la conclusion runtime.
 - **Codex distant / API-only / environnement restreint** : garder `AGENT_EXECUTION_MODE=offline` (défaut). Se limiter au code, GitHub PR/CI, à la documentation et aux tests exécutables ; ne jamais tenter SSH/Docker/TrueNAS/pfSense/Vaultwarden ou inventer un PASS. Fournir la commande de réception à exécuter sur la workstation.
 - Lire `AGENTS.md` du dépôt et **un skill pertinent à la fois** ; charger les références lourdes seulement pour un besoin identifié. Préférer `git diff`/recherches ciblées aux lectures récursives et aux logs entiers.
+- Outils d'économie de tokens (`~/bin`) :
+  - commande à sortie longue (porte, tests, build) : `ops-run <nom> -- <cmd>`, qui garde le journal complet dans `~/w/nabla-ops/logs/` et n'affiche que le code de sortie, les premières erreurs et la fin ;
+  - état du poste et des PR en un seul appel : `nabla-status` ;
+  - trouver un skill ou un script : `grep -i <mot> ~/w/nabla-ops/index/{skills,scripts}.tsv` avant toute lecture de fichier.
 
 ## Édition, Git et sécurité
 
