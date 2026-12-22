@@ -53,6 +53,10 @@ Mesure sur une session longue : 1 268 appels Bash, ~550 k tokens de sorties d'ou
 
   Puis choisir le mode `acceptEdits` ou `auto` dans l'app. Critère de fin : plus aucune demande de validation pour un fichier de travail sous `~/w/*-ops`.
 - **À faire** : désactiver les connecteurs MCP inutilisés dans les projets perso (Datadog, Retool, Microsoft 365, Notion, Slack). Leurs listes d'outils sont rechargées à chaque tour.
+- **Portabilité (23/12)** : `AGENT_OPS_DIR` vaut `~/w/nabla-ops` par défaut, avec repli sur `~/.cache/agent-ops` hors workstation. `AGENT_WORK_DIR` prend sinon les dépôts Git de premier niveau. Dans `nabla-status`, un outil absent donne `SKIP`, pas une panne. Tests façon devbox (HOME isolé) dans `bin/test-ops-run`. Consigne pour Claude (`.claude/CLAUDE.md`) et pour Codex (`.codex/AGENTS.md`).
+- **BLOCKED : devbox OpenClaw**. La politique factory de nabla-openclaw (`scripts/factory/adapters.py legacy-guard` → `DEVBOX_REPROVISIONNEMENT_INTERDIT`) interdit de réinstaller la devbox. Quand le propriétaire l'autorise, installer depuis la workstation avec le ControlMaster ouvert :
+  `for t in ops-run agent-index nabla-status; do ssh truenas "sudo -n install -D -o 1001 -g 1001 -m 0555 /dev/stdin /mnt/cpool/openclaw-devbox/home/bin/$t" < ~/bin/$t; done`
+  Ajouter ensuite la même consigne dans `workspaces/coder/AGENTS.md` de nabla-openclaw. Sur la factory Kubernetes, ces outils passent par l'image du worker, pas par le HOME personnel.
 - **À faire** : régénérer l'index par un timer `systemd --user` quotidien. Pour l'instant, c'est `nabla-status` qui le régénère quand il a plus de 24 h.
 - **Corrections livrées dans les dépôts concernés** :
   - `.envrc` du site : mises à jour pip une fois par jour, pour que le terminal démarre sans Nexus ;

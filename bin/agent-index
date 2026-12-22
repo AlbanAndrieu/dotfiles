@@ -18,7 +18,7 @@ import subprocess
 import sys
 
 HOME = Path.home()
-WORK = HOME / "w"
+WORK = Path(os.environ.get("AGENT_WORK_DIR", HOME / "w"))
 DEFAULT_REPOS = ("nabla-compose fastapi-sample nabla-openclaw nabla-site-alban nabla-site-bababou "
                  "ansible-workstation nabla-yubikey")
 SCRIPT_DIRS = ("scripts/", "bin/")
@@ -77,12 +77,19 @@ def index(repos: dict[str, Path]) -> tuple[list[str], list[str]]:
 def main() -> int:
     names = os.environ.get("AGENT_INDEX_REPOS", DEFAULT_REPOS).split()
     repos = {name: WORK / name for name in names if (WORK / name / ".git").exists()}
-    repos["dotfiles"] = HOME
-    out = Path(os.environ.get("AGENT_INDEX_DIR", WORK / "nabla-ops" / "index"))
+    if not repos and WORK.is_dir():
+        # Devbox ou autre poste : tous les dépôts Git de premier niveau du dossier de travail.
+        repos = {p.name: p for p in sorted(WORK.iterdir()) if (p / ".git").exists()}
+    if (HOME / ".git").exists():
+        repos["dotfiles"] = HOME
+    ops = Path(os.environ.get("AGENT_OPS_DIR", WORK / "nabla-ops"))
+    if not ops.is_dir():
+        ops = HOME / ".cache" / "agent-ops"
+    out = Path(os.environ.get("AGENT_INDEX_DIR", ops / "index"))
     out.mkdir(parents=True, exist_ok=True)
     skills, scripts = index(repos)
     # Les skills utilisateur (~/.claude/skills) ne sont pas suivis par un dépôt.
-    for skill in sorted((HOME / ".claude" / "skills").glob("*/SKILL.md")):
+    for skill in sorted([*(HOME / ".claude" / "skills").glob("*/SKILL.md"), *(HOME / ".agents" / "skills").glob("*/SKILL.md")]):
         name, desc = frontmatter(skill.read_text(encoding="utf-8", errors="replace")[:4000])
         skills.append("\t".join(map(clean, ("user", name or skill.parent.name, desc, str(skill)))))
     (out / "skills.tsv").write_text("\n".join(sorted(set(skills))) + "\n", encoding="utf-8")

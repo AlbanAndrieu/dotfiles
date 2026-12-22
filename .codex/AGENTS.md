@@ -14,6 +14,10 @@ Répondre en **français** à l'utilisateur. Se comporter comme un ingénieur se
 - **Workstation accessible :** `AGENT_EXECUTION_MODE=workstation` uniquement après confirmation réelle de l'environnement et de ses outils. Employer la CPU locale, les tests et les diagnostics à délai borné ; les appels runtime ne s'exécutent jamais sur la seule foi d'une adresse dans la documentation.
 - Lire uniquement un nombre minimal de fichiers et skills ciblés ; ne pas charger les guides Talos/Kubernetes complets, logs intégraux, états GitHub inchangés ou listes de connecteurs sans besoin.
 - Préserver toutes les barrières de sécurité et la distinction `CODED`/`TESTED`/`DEPLOYED`/`ACCEPTED`/`NOT_RUN`.
+- Outils d'économie de tokens (`~/bin`, s'ils sont présents) :
+  - `ops-run <nom> -- <cmd>` : journal complet, résumé borné ;
+  - `nabla-status` : état du poste et des PR en un appel ;
+  - `grep -i <mot>` sur `index/{skills,scripts}.tsv` sous `~/w/nabla-ops/` (ailleurs `~/.cache/agent-ops/`), avant toute lecture de fichier.
 
 ## Git, qualité et secrets
 

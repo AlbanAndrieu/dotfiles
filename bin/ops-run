@@ -14,7 +14,10 @@ shift
 [[ "${1:-}" == -- ]] && shift
 (($#)) || { echo "ops-run : commande manquante" >&2; exit 2; }
 
-dir="${AGENT_LOG_DIR:-${HOME}/w/nabla-ops/logs}"
+# Workstation : ~/w/nabla-ops ; ailleurs (devbox, autre poste) : ~/.cache/agent-ops.
+ops_root="${AGENT_OPS_DIR:-${HOME}/w/nabla-ops}"
+[[ -d "${ops_root}" ]] || ops_root="${HOME}/.cache/agent-ops"
+dir="${AGENT_LOG_DIR:-${ops_root}/logs}"
 mkdir -p -- "${dir}"
 log="${dir}/$(date +%Y%m%dT%H%M%S)-${name//[^A-Za-z0-9._-]/_}.log"
 "$@" >"${log}" 2>&1

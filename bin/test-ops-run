@@ -4,6 +4,7 @@
 import os
 from pathlib import Path
 import runpy
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -37,6 +38,40 @@ class OpsRunContract(unittest.TestCase):
     def test_log_name_cannot_escape_the_log_dir(self):
         self.run_ops("../../evil", "--", "true")
         self.assertEqual(len(list(Path(self.tmp.name).glob("*.log"))), 1)
+
+
+class PortabilityContract(unittest.TestCase):
+    """HOME façon devbox : ni ~/w, ni YubiKey, ni Vaultwarden, ni hôte truenas."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.home = Path(self.tmp.name)
+        env = {k: v for k, v in os.environ.items() if not k.startswith("AGENT_")}
+        self.env = {**env, "HOME": str(self.home), "PATH": "/usr/bin:/bin"}
+
+    def test_ops_run_falls_back_to_cache_dir(self):
+        subprocess.run([str(BIN / "ops-run"), "x", "--", "true"], env=self.env, check=True, capture_output=True)
+        self.assertEqual(len(list((self.home / ".cache/agent-ops/logs").glob("*-x.log"))), 1)
+
+    def test_agent_index_discovers_repos_of_the_work_dir(self):
+        repo = self.home / "work" / "demo"
+        (repo / ".agents/skills/s").mkdir(parents=True)
+        (repo / ".agents/skills/s/SKILL.md").write_text("---\nname: demo-skill\ndescription: Fait Z.\n---\n")
+        subprocess.run(["git", "init", "-q", str(repo)], check=True)
+        subprocess.run(["git", "-C", str(repo), "add", "."], check=True)
+        env = {**self.env, "AGENT_WORK_DIR": str(self.home / "work")}
+        subprocess.run(["python3", str(BIN / "agent-index")], env=env, check=True, capture_output=True)
+        index = (self.home / ".cache/agent-ops/index/skills.tsv").read_text()
+        self.assertIn("demo\tdemo-skill\tFait Z.", index)
+
+    def test_nabla_status_skips_missing_tools(self):
+        result = subprocess.run(["bash", str(BIN / "nabla-status")], env=self.env, capture_output=True, text=True)
+        expected = ["vaultwarden  SKIP", "ssh-truenas  SKIP"]
+        if not shutil.which("ykman", path=self.env["PATH"]):
+            expected.append("yubikey      SKIP")
+        for line in expected:
+            self.assertIn(line, result.stdout)
 
 
 class AgentIndexContract(unittest.TestCase):
