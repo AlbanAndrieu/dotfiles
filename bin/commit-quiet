@@ -2,15 +2,37 @@
 # commit-quiet — `git commit` dont la sortie des hooks va dans un journal ; affiche seulement le SHA,
 # ou les hooks en échec et la fin du journal. Mêmes arguments que git commit (ex. -F fichier).
 # Journal : ${AGENT_LOG_DIR:-~/w/nabla-ops/logs}/commit-<dépôt>.log
+#
+# Formateurs (ruff-format, add-trailing-comma…) : quand chaque hook en échec n'a fait que réécrire
+# des fichiers, réindexe ces mêmes fichiers indexés et réessaie (3 essais au plus). Jamais si un
+# fichier indexé avait aussi des modifications non indexées : ce serait les mélanger au commit.
+# 23/12 : trois commits ratés de suite = trois tours de modèle pour un simple reformatage.
 set -uo pipefail
 logdir=${AGENT_LOG_DIR:-$HOME/w/nabla-ops/logs}; mkdir -p "$logdir"
 log="$logdir/commit-$(basename "$(git rev-parse --show-toplevel)").log"
-if git commit "$@" > "$log" 2>&1; then
-  echo "COMMIT_OK $(git log -1 --format='%h %s')"
-else
-  rc=$?
-  echo "COMMIT_FAIL rc=$rc (journal : $log)"
-  grep -E 'Failed$|^- hook id:|files were modified' "$log" | head -20
-  tail -15 "$log"
-  exit "$rc"
+mapfile -t staged < <(git diff --cached --name-only --diff-filter=ACMR)
+retry=1
+if ((${#staged[@]})) && [[ -n $(git diff --name-only -- "${staged[@]}") ]]; then
+  retry=0
 fi
+for attempt in 1 2 3; do
+  git commit "$@" > "$log" 2>&1
+  rc=$?
+  if ((rc == 0)); then
+    ((attempt > 1)) && echo "COMMIT_RETRY $((attempt - 1)) reformatage(s) réindexé(s) : ${staged[*]}"
+    echo "COMMIT_OK $(git log -1 --format='%h %s')"
+    exit 0
+  fi
+  failed=$(grep -c 'Failed$' "$log")
+  modified=$(grep -c 'files were modified by this hook' "$log")
+  if ((retry && attempt < 3 && failed > 0 && failed == modified)) \
+    && [[ -n $(git diff --name-only -- "${staged[@]}") ]]; then
+    git add -- "${staged[@]}"
+    continue
+  fi
+  break
+done
+echo "COMMIT_FAIL rc=$rc (journal : $log)"
+grep -E 'Failed$|^- hook id:|files were modified' "$log" | head -20
+tail -15 "$log"
+exit "$rc"
