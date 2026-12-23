@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# ci-failures — résumé compact des jobs CI en échec d'une PR (ou d'un run), pour un agent.
+# Usage : ci-failures <owner/repo> <numéro de PR | run:ID> [lignes max par run, défaut 25]
+# Sortie : une ligne par check en échec, puis les seules lignes utiles des journaux
+# (tests ✖, AssertionError, actual/expected, ##[error], npm error), dédoublonnées.
+set -uo pipefail
+repo=${1:?owner/repo}; target=${2:?PR ou run:ID}; max=${3:-25}
+
+if [[ $target == run:* ]]; then
+  runs=${target#run:}
+else
+  checks=$(gh pr checks "$target" --repo "$repo" --json name,state,link \
+    --jq '.[] | select(.state=="FAILURE" or .state=="ERROR" or .state=="CANCELLED" or .state=="TIMED_OUT") | "\(.state)\t\(.name)\t\(.link)"')
+  [[ -n $checks ]] || { echo "CI_FAILURES=0 (aucun check en échec sur #$target)"; exit 0; }
+  echo "$checks" | cut -f1,2
+  runs=$(echo "$checks" | grep -oE 'actions/runs/[0-9]+' | cut -d/ -f3 | sort -u)
+fi
+
+for run in $runs; do
+  echo "== run $run"
+  gh run view "$run" --repo "$repo" --log-failed 2>/dev/null \
+    | sed -E 's/^[^\t]*\t[^\t]*\t[0-9TZ:.-]+ //' \
+    | grep -E '^✖ |AssertionError|^\s+(actual|expected):|##\[error\]|npm error|Error: ' \
+    | grep -v '^✖ failing tests:' | awk '!seen[$0]++' | head -n "$max"
+done

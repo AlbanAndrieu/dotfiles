@@ -38,3 +38,28 @@ Vérifier chemins suivis, SHA, tests négatifs sur HOME temporaire et rescan de 
 - Gitleaks, SOPS, pre-commit, systemd, Ansible, Chezmoi/Stow et hyperfine retenus selon leur rôle ; pas de moteurs de secrets, système ou dotfiles maison.
 - Trois configurations historiquement versionnées demandent une migration sécurisée, et le mode Ubuntu `bypassPermissions` ne remplace pas l'isolation du poste professionnel.
 - CODED : code, documentation, hooks de recette ; TESTED local : 15 tests Python isolés ; CI et runtime workstation NOT_RUN avant preuve au SHA exact ; DEPLOYED/ACCEPTED : NOT_RUN.
+
+## AGENT-01 — Coût des sessions d'agent (22/12/2026)
+
+Mesure sur une session longue : 1 268 appels Bash, ~550 k tokens de sorties d'outils, dont 38 sorties de plus de 8 k caractères.
+
+- **CODED / TESTED local** : trois outils dans `bin/`, consigne dans `.claude/CLAUDE.md`, 4 tests dans `bin/test-ops-run`.
+  - `ops-run` : journal complet, résumé borné.
+  - `agent-index` : index TSV des skills et des scripts de tous les dépôts.
+  - `nabla-status` : YubiKey, Vaultwarden, SSH TrueNAS, LAN, DefectDojo et PR ouvertes en un seul appel.
+- **Passes planifiées (23/12)** : une passe du site sur une ligne qui n'attendait qu'une réception runtime a coûté 62 k tokens de contexte, pour aucun changement (mesure : `agent-transcript-cost`). Le triage du site saute désormais une ligne inchangée pendant 24 h (nabla-site-alban, PR « passe sans modèle »).
+- **À faire par le propriétaire (passes `claude -p` en cron)** : `claude setup-token`, puis `CLAUDE_CODE_OAUTH_TOKEN=…` dans `~/.config/agent-pass/env` (0600). La porte s'arrête sinon sur « OAuth session expired ». Accepter une fois la confiance de chaque clone de passe (`claude` interactif dans le clone), sinon ses `permissions.allow` sont ignorées.
+- **À faire par le propriétaire (permissions)** : un agent ne modifie pas ses propres permissions. Ajouter à `permissions.additionalDirectories` de `.claude/settings.json` :
+  - `nabla-compose-ops`, `fastapi-sample-ops`, `dotfiles-ops` et `ansible-workstation-ops`, sous `/workspace/users/albandrieu30/` ;
+  - `nabla-ops` y est déjà.
+
+  Puis choisir le mode `acceptEdits` ou `auto` dans l'app. Critère de fin : plus aucune demande de validation pour un fichier de travail sous `~/w/*-ops`.
+- **À faire** : désactiver les connecteurs MCP inutilisés dans les projets perso (Datadog, Retool, Microsoft 365, Notion, Slack). Leurs listes d'outils sont rechargées à chaque tour.
+- **Portabilité (23/12)** : `AGENT_OPS_DIR` vaut `~/w/nabla-ops` par défaut, avec repli sur `~/.cache/agent-ops` hors workstation. `AGENT_WORK_DIR` prend sinon les dépôts Git de premier niveau. Dans `nabla-status`, un outil absent donne `SKIP`, pas une panne. Tests façon devbox (HOME isolé) dans `bin/test-ops-run`. Consigne pour Claude (`.claude/CLAUDE.md`) et pour Codex (`.codex/AGENTS.md`).
+- **BLOCKED : devbox OpenClaw**. La politique factory de nabla-openclaw (`scripts/factory/adapters.py legacy-guard` → `DEVBOX_REPROVISIONNEMENT_INTERDIT`) interdit de réinstaller la devbox. Quand le propriétaire l'autorise, installer depuis la workstation avec le ControlMaster ouvert :
+  `for t in ops-run agent-index nabla-status; do ssh truenas "sudo -n install -D -o 1001 -g 1001 -m 0555 /dev/stdin /mnt/cpool/openclaw-devbox/home/bin/$t" < ~/bin/$t; done`
+  Ajouter ensuite la même consigne dans `workspaces/coder/AGENTS.md` de nabla-openclaw. Sur la factory Kubernetes, ces outils passent par l'image du worker, pas par le HOME personnel.
+- **À faire** : régénérer l'index par un timer `systemd --user` quotidien. Pour l'instant, c'est `nabla-status` qui le régénère quand il a plus de 24 h.
+- **Corrections livrées dans les dépôts concernés** :
+  - `.envrc` du site : mises à jour pip une fois par jour, pour que le terminal démarre sans Nexus ;
+  - porte pre-push nabla-compose : verdict réutilisé pour le même SHA.
