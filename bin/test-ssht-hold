@@ -20,11 +20,17 @@ class SshtHoldContract(unittest.TestCase):
             stub = stubs / name
             stub.write_text(f'#!/bin/sh\necho "{name} $*" >> "{self.log}"\n')
             stub.chmod(0o755)
-        # ssh -G décrit l'hôte ; ssh -O check rend SSH_CHECK_RC (0 : connexion maître ouverte).
+        # ssh -G décrit l'hôte ; ssh -O check rend SSH_CHECK_RC (0 : connexion maître ouverte) ;
+        # la commande distante rend SSH_TUNNEL_RC ; ssh -fN rend SSH_OPEN_RC et, s'il réussit, crée
+        # « opened », qui rétablit maître et tunnel sauf si SSH_STUCK est posé.
         (stubs / "ssh").write_text(
             f'#!/bin/sh\necho "ssh $*" >> "{self.log}"\n'
             'if [ "$1" = -G ]; then printf "hostname 172.17.0.24\\nport 9922\\ncontrolpath /nonexistent/cm\\n"; fi\n'
-            'if [ "$1 $2" = "-O check" ]; then exit "${SSH_CHECK_RC:-0}"; fi\n',
+            f'opened="{stubs}/opened"\n'
+            'if [ "$1" = -fN ]; then [ "${SSH_OPEN_RC:-0}" = 0 ] && touch "$opened"; exit "${SSH_OPEN_RC:-0}"; fi\n'
+            'if [ -e "$opened" ] && [ -z "$SSH_STUCK" ]; then exit 0; fi\n'
+            'if [ "$1 $2" = "-O check" ]; then exit "${SSH_CHECK_RC:-0}"; fi\n'
+            'case "$*" in *BatchMode=yes*) exit "${SSH_TUNNEL_RC:-0}" ;; esac\n',
         )
         # Une connexion TCP vers 9922 (pid 4242) sans socket d'écoute : orpheline.
         (stubs / "ss").write_text(
@@ -62,13 +68,34 @@ class SshtHoldContract(unittest.TestCase):
     def test_open_keeps_a_live_master(self):
         result = self.run_hold("--open")
         self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("tunnel vérifié", result.stdout)
         self.assertNotIn("ssh -fN", self.calls())
+        self.assertNotIn("ssh -O exit", self.calls())
+
+    def test_open_replaces_a_master_whose_tunnel_is_mute(self):
+        # -O check répond encore, mais aucune commande ne passe.
+        self.env["SSH_TUNNEL_RC"] = "255"
+        self.assertIn("tunnel muet", self.run_hold("--status").stdout)
+        result = self.run_hold("--open")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertRegex(self.calls(), r"(?s)ssh -O exit truenas\n.*ssh -fN -o ControlMaster=auto truenas")
+
+    def test_open_fails_loudly(self):
+        self.env["SSH_CHECK_RC"] = "255"
+        for name in ("SSH_OPEN_RC", "SSH_STUCK"):
+            with self.subTest(name):
+                self.env[name] = "255"
+                result = self.run_hold("--open")
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("❌ ssht", result.stderr)
+                self.assertNotIn("✅", result.stdout)
+                del self.env[name]
 
     def test_open_replaces_a_dead_socket_with_auto(self):
         # ControlMaster=yes garderait le socket mort et ouvrirait une connexion non partagée.
         self.env["SSH_CHECK_RC"] = "255"
         result = self.run_hold("--open")
-        self.assertEqual(result.returncode, 255)
+        self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("ssh -fN -o ControlMaster=auto truenas", self.calls())
         self.assertNotIn("ControlMaster=yes", self.calls())
         self.assertNotIn("ControlPersist", self.calls())

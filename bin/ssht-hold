@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Point de contrôle unique de la connexion maître SSH TrueNAS (port 9922, clé sur la YubiKey).
 # --open (alias `ssht`) : ouvre la connexion maître si elle manque, un PIN + une touche, durée
-#   ControlPersist de ~/.ssh/config (7 j).
+#   ControlPersist de ~/.ssh/config (7 j) ; finit toujours par un verdict, prouvé par une commande distante.
 # --status : explique une connexion absente (socket mort, connexion orpheline) ; le hook
 #   ~/.claude/hooks/guard-truenas-ssh.sh l'affiche aux agents.
 # <date> : exception vacances, ouverte jusqu'à cette date puis fermée par un minuteur utilisateur ;
@@ -22,13 +22,24 @@ usage() {
   exit 2
 }
 
+# `ssh -O check` ne prouve que le processus local : après une coupure réseau il répond encore
+# « Master running ». Seule une commande distante prouve le tunnel ; ControlMaster=no et BatchMode
+# empêchent d'ouvrir une autre connexion ou de demander un PIN. Délai $1 : 15 s avant de remplacer un
+# maître partagé (TrueNAS chargé), 4 s pour --status, que le hook borne à 5 s.
+tunnel_ok() {
+  ssh -O check "${host}" 2>/dev/null \
+    && timeout "${1:-4}" ssh -o BatchMode=yes -o ControlMaster=no "${host}" true </dev/null >/dev/null 2>&1
+}
+
 status() {
   local cfg path target pid
   cfg="$(ssh -G "${host}" 2>/dev/null)"
   path="$(awk '$1 == "controlpath" {print $2}' <<<"${cfg}")"
   target="$(awk '$1 == "hostname" {h = $2} $1 == "port" {p = $2} END {print h, p}' <<<"${cfg}")"
-  if ssh -O check "${host}" 2>/dev/null; then
-    echo "connexion maître : ouverte (${path})"
+  if tunnel_ok; then
+    echo "connexion maître : ouverte, tunnel vérifié (${path})"
+  elif ssh -O check "${host}" 2>/dev/null; then
+    echo "connexion maître : processus présent mais tunnel muet (${path}) ; ssht la remplace"
   elif [[ -S "${path}" ]]; then
     echo "connexion maître : socket mort (${path}) ; ssht le remplace (PIN + touche)"
   else
@@ -48,10 +59,21 @@ case "${1:-}" in
     status
     exit 0 ;;
   --open)
-    ssh -O check "${host}" 2>/dev/null && exit 0
-    ssh -fN -o ControlMaster=auto "${host}"
-    ssh -O check "${host}"
-    exit ;;
+    if ! tunnel_ok 15; then
+      # Un maître muet garderait le socket : le fermer avant d'en ouvrir un autre.
+      ssh -O exit "${host}" 2>/dev/null || true
+      if ! ssh -fN -o ControlMaster=auto "${host}"; then
+        echo "❌ ssht : connexion à ${host} refusée ou hôte injoignable, aucune connexion maître" >&2
+        exit 1
+      fi
+      if ! tunnel_ok 15; then
+        echo "❌ ssht : authentifié, mais la connexion maître vers ${host} n'est pas utilisable" >&2
+        status >&2
+        exit 1
+      fi
+    fi
+    echo "✅ ssht : connexion maître ouverte et tunnel vérifié vers ${host}"
+    exit 0 ;;
   --cancel)
     systemctl --user stop "${unit}.timer" 2>/dev/null || true
     ssh -O exit "${host}" || true
