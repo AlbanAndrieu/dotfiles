@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # PreToolUse hook (Bash) — never let a command wait silently on the owner's YubiKey.
 #
-# GitHub pushes go over SSH (url.git@github.com:.pushInsteadOf) with an ED25519-SK key: without an
+# GitHub pushes used to go over SSH (url.git@github.com:.pushInsteadOf, removed 22/12/2026) with an ED25519-SK key: without an
 # open SSH master connection, ssh-askpass asks for the PIN and a touch, and the agent's command
 # hangs unseen (05/12/2026: a `git push` waited 40 min). Fetch, pull and clone use HTTPS
 # (url.https://github.com/.insteadOf) and never need the key.
@@ -18,6 +18,11 @@ command=$(jq -r '.tool_input.command // empty' 2>/dev/null)
 unquoted=$(sed -E "s/\"[^\"]*\"//g; s/'[^']*'//g" <<<"${command}")
 grep -Eq -- '(^|[^A-Za-z0-9_-])git([[:space:]]+-[Cc][[:space:]]+[^[:space:];&|]+)*[[:space:]]+push([[:space:]]|$)|(^|[^A-Za-z0-9_-])ssh[[:space:]][^;&|]*github\.com' <<<"${unquoted}" || exit 0
 grep -q 'BatchMode=yes' <<<"${command}" && exit 0
+# Pushes go over HTTPS (gh token) unless the global config still rewrites them to SSH (22/12/2026).
+if ! grep -Eq -- '(^|[^A-Za-z0-9_-])ssh[[:space:]][^;&|]*github\.com' <<<"${unquoted}" \
+  && [[ -z "$(git config --global --get-all url.git@github.com:.pushinsteadof 2>/dev/null)" ]]; then
+  exit 0
+fi
 ssh -o BatchMode=yes -O check "${GITHUB_SSH_CONTROL_HOST:-git@github.com}" >/dev/null 2>&1 && exit 0
 
 cat >&2 <<'EOF'

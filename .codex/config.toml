@@ -180,6 +180,12 @@ trust_level = "trusted"
 [projects."/home/albandrieu/w/nabla-site-alban"]
 trust_level = "trusted"
 
+[projects."/workspace/users/albandrieu30/nabla-ops/clones/site-alban-pass"]
+trust_level = "trusted"
+
+[projects."/tmp/user/1000/claude-1000/s/985902103718/scratchpad/sbx"]
+trust_level = "trusted"
+
 [mcp_servers.next-devtools]
 command = "npx"
 args = [
@@ -204,8 +210,8 @@ BROWSER_USE_TINYSKY_ENABLED = "1"
 NODE_REPL_INSTRUCTIONS_USE_CASE_BROWSER = ""
 NODE_REPL_INSTRUCTIONS_USE_CASE_CHROME = ""
 BROWSER_USE_CODEX_APP_BUILD_FLAVOR = "prod"
-BROWSER_USE_CODEX_APP_VERSION = "26.1123.92249"
-NODE_REPL_TRUSTED_SERVICES = '{"browser":"/home/albandrieu/.codex/plugins/cache/openai-bundled/browser/26.1123.92249/scripts/browser-service.mjs"}'
+BROWSER_USE_CODEX_APP_VERSION = "26.1218.51550"
+NODE_REPL_TRUSTED_SERVICES = '{"browser":"/home/albandrieu/.codex/plugins/cache/openai-bundled/browser/26.1218.51550/scripts/browser-service.mjs"}'
 CODEX_CLI_PATH = "/usr/lib/chatgpt/resources/codex"
 NODE_REPL_LAZY_TRUSTED_WORKER = "0"
 

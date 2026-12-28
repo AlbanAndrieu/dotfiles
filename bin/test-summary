@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# test-summary — lance un script npm de tests et n'affiche que le bilan (pass/fail + tests ✖).
+# Usage : test-summary <dossier du dépôt> [script npm, défaut test:unit] [--ci]
+#   --ci : npm ci d'abord (registre public npmjs si le registre configuré, Nexus interne, est injoignable).
+# Journal complet : ${AGENT_LOG_DIR:-~/w/nabla-ops/logs}/test-<dépôt>-<script>.log
+# Node 24 de mise placé en tête du PATH : le Node 20 de nvm masque sinon celui du projet.
+set -uo pipefail
+dir=${1:?dossier du dépôt}; script=${2:-test:unit}; ci=0
+[[ ${3:-} == --ci ]] && ci=1
+node_bin=$(ls -d "$HOME"/.local/share/mise/installs/node/24*/bin 2>/dev/null | sort -V | tail -1)
+[[ -n $node_bin ]] && PATH="$node_bin:$PATH"
+logdir=${AGENT_LOG_DIR:-$HOME/w/nabla-ops/logs}; mkdir -p "$logdir"
+log="$logdir/test-$(basename "$dir")-${script//[:\/]/-}.log"
+
+if ((ci)); then
+  reg=()
+  curl -fsS -m 5 -o /dev/null "$(npm config get registry)" 2>/dev/null || reg=(--registry=https://registry.npmjs.org/)
+  npm --prefix "$dir" ci --no-audit --no-fund --loglevel=error "${reg[@]}" > "$log.ci" 2>&1 \
+    || { echo "NPM_CI_FAIL (voir $log.ci)"; tail -5 "$log.ci"; exit 1; }
+fi
+
+npm --prefix "$dir" run -s "$script" > "$log" 2>&1; rc=$?
+# Bilan node:test (ℹ pass/fail) ou, à défaut, dernières lignes ; puis tests en échec.
+grep -E '^ℹ (tests|pass|fail) ' "$log" | tr '\n' ' '; echo
+grep -E '^✖ ' "$log" | grep -v '^✖ failing tests:' | awk '!seen[$0]++' | head -20
+grep -A3 -E '^\s+(AssertionError|Error)' "$log" | head -20
+((rc == 0)) && echo "TEST_OK $script" || { echo "TEST_FAIL $script rc=$rc (journal : $log)"; grep -q '^ℹ' "$log" || tail -15 "$log"; }
+exit "$rc"

@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Lance une commande, garde sa sortie complète dans un journal et n'affiche
+# qu'un résumé borné : économise les tokens des agents (le CPU ne coûte rien).
+# usage : ops-run [-n LIGNES] <nom> -- commande [arguments...]
+set -uo pipefail
+
+lines=20
+if [[ "${1:-}" == -n ]]; then
+  lines="${2:?ops-run: -n attend un nombre}"
+  shift 2
+fi
+name="${1:?usage : ops-run [-n LIGNES] <nom> -- commande}"
+shift
+[[ "${1:-}" == -- ]] && shift
+(($#)) || { echo "ops-run : commande manquante" >&2; exit 2; }
+
+# Workstation : ~/w/nabla-ops ; ailleurs (devbox, autre poste) : ~/.cache/agent-ops.
+ops_root="${AGENT_OPS_DIR:-${HOME}/w/nabla-ops}"
+[[ -d "${ops_root}" ]] || ops_root="${HOME}/.cache/agent-ops"
+dir="${AGENT_LOG_DIR:-${ops_root}/logs}"
+mkdir -p -- "${dir}"
+log="${dir}/$(date +%Y%m%dT%H%M%S)-${name//[^A-Za-z0-9._-]/_}.log"
+"$@" >"${log}" 2>&1
+rc=$?
+chmod 600 -- "${log}"
+
+echo "exit=${rc} lignes=$(wc -l <"${log}") log=${log}"
+# Les premières erreurs d'abord : plus utiles que la fin d'un long journal.
+grep -nEi -m 10 'error|fail|traceback|refused|denied|fatal' -- "${log}" | cut -c1-240
+echo "--- fin"
+tail -n "${lines}" -- "${log}" | cut -c1-240
+exit "${rc}"

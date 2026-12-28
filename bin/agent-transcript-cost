@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""agent-transcript-cost — résumé du coût d'une session Claude Code (fichier .jsonl).
+
+Usage : agent-transcript-cost [--top N] <transcript.jsonl | dossier de projet>
+  Un dossier : prend le transcript le plus récent qu'il contient.
+
+Sortie bornée : tokens par catégorie, nombre de tours, outils appelés, plus grosses
+sorties d'outil, fichiers relus plusieurs fois et commandes répétées. Ne copie
+jamais le contenu des sorties, seulement leur taille et le début de la commande.
+"""
+
+from __future__ import annotations
+
+import collections
+import json
+import sys
+from pathlib import Path
+
+
+def pick(path: Path) -> Path:
+    if path.is_dir():
+        files = sorted(path.glob("*.jsonl"), key=lambda p: p.stat().st_mtime)
+        if not files:
+            sys.exit(f"aucun transcript dans {path}")
+        return files[-1]
+    return path
+
+
+def size(content: object) -> int:
+    if isinstance(content, str):
+        return len(content)
+    if isinstance(content, list):
+        return sum(len(c.get("text", "")) for c in content if isinstance(c, dict))
+    return 0
+
+
+def label(name: str, args: dict) -> str:
+    if name == "Bash":
+        return "Bash: " + " ".join(str(args.get("command", "")).split())[:70]
+    if name in ("Read", "Edit", "Write"):
+        return f"{name}: {args.get('file_path', '?')}"
+    return name
+
+
+def main(argv: list[str]) -> int:
+    top = 5
+    if len(argv) >= 2 and argv[0] == "--top":
+        top, argv = int(argv[1]), argv[2:]
+    if len(argv) != 1:
+        print(__doc__.strip(), file=sys.stderr)
+        return 2
+    path = pick(Path(argv[0]).expanduser())
+    tokens: collections.Counter[str] = collections.Counter()
+    tools: collections.Counter[str] = collections.Counter()
+    reads: collections.Counter[str] = collections.Counter()
+    cmds: collections.Counter[str] = collections.Counter()
+    pending: dict[str, str] = {}
+    outputs: list[tuple[int, str]] = []
+    turns = 0
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        try:
+            rec = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        msg = rec.get("message") or {}
+        if rec.get("type") == "assistant":
+            turns += 1
+            for k, v in (msg.get("usage") or {}).items():
+                if isinstance(v, int):
+                    tokens[k] += v
+        for block in msg.get("content") or [] if isinstance(msg.get("content"), list) else []:
+            if block.get("type") == "tool_use":
+                name, args = block.get("name", "?"), block.get("input") or {}
+                tools[name] += 1
+                pending[block.get("id", "")] = label(name, args)
+                if name == "Read":
+                    reads[str(args.get("file_path"))] += 1
+                if name == "Bash":
+                    cmds[" ".join(str(args.get("command", "")).split())[:70]] += 1
+            elif block.get("type") == "tool_result":
+                outputs.append((size(block.get("content")), pending.get(block.get("tool_use_id", ""), "?")))
+    print(f"transcript : {path.name}  tours assistant : {turns}")
+    print("tokens : " + "  ".join(f"{k}={v}" for k, v in sorted(tokens.items())))
+    print("outils : " + "  ".join(f"{k}={v}" for k, v in tools.most_common()))
+    print(f"sorties d'outil : {sum(s for s, _ in outputs)} caractères, plus grosses :")
+    for s, what in sorted(outputs, reverse=True)[:top]:
+        print(f"  {s:>7}  {what}")
+    again = [(n, f) for f, n in reads.most_common() if n > 1][:top]
+    if again:
+        print("relectures : " + "  ".join(f"{n}x {f}" for n, f in again))
+    rep = [(n, c) for c, n in cmds.most_common() if n > 1][:top]
+    if rep:
+        print("commandes répétées :")
+        for n, c in rep:
+            print(f"  {n}x {c}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

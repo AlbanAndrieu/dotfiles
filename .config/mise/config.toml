@@ -17,7 +17,8 @@ kustomize = "latest"
 krew = "latest"
 "github:getplumber/plumber" = "latest"
 python = "3.14"
-"pipx:yamllint" = "latest"
+# Python figé : sous un projet en 3.15, uv ne trouvait que pyyaml 6.0.3, sans wheel 3.15 (22/12/2026).
+"pipx:yamllint" = { version = "latest", uvx_args = "--python 3.14" }
 opencode = "latest"
 # Vaultwarden 1.37.3 supports clients up to 2026.6; 2026.10 unlock fails (key id backfill 404).
 bitwarden = "2026.6.0"

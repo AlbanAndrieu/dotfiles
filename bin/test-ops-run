@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""Contrat hors ligne d'ops-run et d'agent-index : sortie bornée, journal privé, index sans scan."""
+
+import json
+import os
+from pathlib import Path
+import runpy
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+BIN = Path(__file__).parent
+
+
+class OpsRunContract(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.env = {**os.environ, "AGENT_LOG_DIR": self.tmp.name}
+
+    def run_ops(self, *args):
+        return subprocess.run([str(BIN / "ops-run"), *args], env=self.env, capture_output=True, text=True)
+
+    def test_long_output_is_logged_not_printed(self):
+        result = self.run_ops("-n", "3", "bavard", "--", "seq", "1", "5000")
+        self.assertEqual(result.returncode, 0)
+        self.assertLess(len(result.stdout.splitlines()), 10)
+        log = next(Path(self.tmp.name).glob("*-bavard.log"))
+        self.assertEqual(len(log.read_text().splitlines()), 5000)
+        self.assertEqual(log.stat().st_mode & 0o777, 0o600)
+
+    def test_exit_code_and_first_errors_are_kept(self):
+        result = self.run_ops("echec", "--", "sh", "-c", "echo ok; echo 'ERROR: boom'; exit 3")
+        self.assertEqual(result.returncode, 3)
+        self.assertIn("exit=3", result.stdout)
+        self.assertIn("ERROR: boom", result.stdout)
+
+    def test_log_name_cannot_escape_the_log_dir(self):
+        self.run_ops("../../evil", "--", "true")
+        self.assertEqual(len(list(Path(self.tmp.name).glob("*.log"))), 1)
+
+
+class PortabilityContract(unittest.TestCase):
+    """HOME façon devbox : ni ~/w, ni YubiKey, ni Vaultwarden, ni hôte truenas."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.home = Path(self.tmp.name)
+        env = {k: v for k, v in os.environ.items() if not k.startswith("AGENT_")}
+        self.env = {**env, "HOME": str(self.home), "PATH": "/usr/bin:/bin"}
+
+    def test_ops_run_falls_back_to_cache_dir(self):
+        subprocess.run([str(BIN / "ops-run"), "x", "--", "true"], env=self.env, check=True, capture_output=True)
+        self.assertEqual(len(list((self.home / ".cache/agent-ops/logs").glob("*-x.log"))), 1)
+
+    def test_agent_index_discovers_repos_of_the_work_dir(self):
+        repo = self.home / "work" / "demo"
+        (repo / ".agents/skills/s").mkdir(parents=True)
+        (repo / ".agents/skills/s/SKILL.md").write_text("---\nname: demo-skill\ndescription: Fait Z.\n---\n")
+        subprocess.run(["git", "init", "-q", str(repo)], check=True)
+        subprocess.run(["git", "-C", str(repo), "add", "."], check=True)
+        env = {**self.env, "AGENT_WORK_DIR": str(self.home / "work")}
+        subprocess.run(["python3", str(BIN / "agent-index")], env=env, check=True, capture_output=True)
+        index = (self.home / ".cache/agent-ops/index/skills.tsv").read_text()
+        self.assertIn("demo\tdemo-skill\tFait Z.", index)
+
+    def test_nabla_status_skips_missing_tools(self):
+        result = subprocess.run(["bash", str(BIN / "nabla-status")], env=self.env, capture_output=True, text=True)
+        expected = ["vaultwarden  SKIP", "ssh-truenas  SKIP"]
+        if not shutil.which("ykman", path=self.env["PATH"]):
+            expected.append("yubikey      SKIP")
+        for line in expected:
+            self.assertIn(line, result.stdout)
+
+
+class TranscriptCostContract(unittest.TestCase):
+    def test_sums_tokens_and_ranks_outputs_without_content(self):
+        rows = [
+            {
+                "type": "assistant",
+                "message": {
+                    "usage": {"input_tokens": 3, "cache_read_input_tokens": 10},
+                    "content": [
+                        {"type": "tool_use", "id": "a", "name": "Read", "input": {"file_path": "/x"}},
+                        {"type": "tool_use", "id": "b", "name": "Read", "input": {"file_path": "/x"}},
+                    ],
+                },
+            },
+            {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "a", "content": "SECRET" * 100}]}},
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            f = Path(tmp) / "s.jsonl"
+            f.write_text("\n".join(json.dumps(r) for r in rows) + "\nnot json\n")
+            out = subprocess.run([str(BIN / "agent-transcript-cost"), tmp], capture_output=True, text=True, check=True).stdout
+        self.assertIn("cache_read_input_tokens=10", out)
+        self.assertIn("Read=2", out)
+        self.assertIn("    600  Read: /x", out)
+        self.assertIn("2x /x", out)
+        self.assertNotIn("SECRET", out)
+
+
+class AgentIndexContract(unittest.TestCase):
+    def test_first_line_skips_shebang_and_directives(self):
+        first_line = runpy.run_path(str(BIN / "agent-index"), run_name="index")["first_line"]
+        self.assertEqual(first_line("#!/usr/bin/env bash\nset -euo pipefail\n# Fait X.\n"), "Fait X.")
+        self.assertEqual(first_line('#!/usr/bin/env python3\n"""Importe Y."""\n'), "Importe Y.")
+        self.assertEqual(first_line("#!/bin/sh\necho hi\n"), "")
+
+
+if __name__ == "__main__":
+    unittest.main()

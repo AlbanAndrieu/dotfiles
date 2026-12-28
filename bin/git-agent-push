@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# git-agent-push — `git push` pour les agents : HTTPS avec le jeton `gh`, jamais d'attente sur la YubiKey.
+#
+# Depuis le 22/12/2026 la config globale pousse en HTTPS (credential.https://github.com.helper = gh,
+# pushInsteadOf vers SSH retiré) : un simple `git push` suffit, ce wrapper ne fait qu'interdire toute invite.
+# Ne jamais réintroduire `git -c remote.<r>.pushurl=…` : `git -c` est transmis aux sous-processus
+# (GIT_CONFIG_PARAMETERS) et les tests du hook pre-push qui poussent vers des dépôts de test locaux
+# visaient alors GitHub (incident du 22/12/2026).
+#
+# Usage : git-agent-push [--stash] <arguments de git push>
+#   --stash : met de côté les modifications locales (suivies et non suivies) le temps du push, pour les
+#             gates « checkout propre », puis les restaure toujours, même en cas d'échec.
+set -uo pipefail
+
+stash=0
+if [[ ${1:-} == --stash ]]; then
+  stash=1
+  shift
+fi
+
+stashed=0
+if ((stash)) && [[ -n "$(git status --porcelain)" ]]; then
+  git stash push -u -q -m "git-agent-push $(date +%F_%T)" && stashed=1
+fi
+restore() {
+  ((stashed)) || return 0
+  git stash pop -q || echo "git-agent-push: restauration impossible, voir git stash list" >&2
+}
+trap restore EXIT
+
+GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=/bin/false SSH_ASKPASS=/bin/false git push "$@"
