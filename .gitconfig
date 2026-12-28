@@ -206,8 +206,14 @@
   insteadOf = "git@github.com:"
   insteadOf = "github.com:"
   insteadOf = "gh:"
-# Push GitHub en HTTPS avec le jeton `gh` (credential.https://github.com.helper), sans YubiKey :
-# décision du propriétaire du 22/12/2026, l'ancienne réécriture pushInsteadOf vers SSH est retirée.
+# Push GitHub en SSH avec la YubiKey (le passage en HTTPS du 22 au 28/12/2026 était temporaire).
+[url "git@github.com:"]
+  pushInsteadOf = "git@github.com:"
+  pushInsteadOf = "github.com:"
+  pushInsteadOf = "gh:"
+  pushInsteadOf = "https://github.com/"
+  pushInsteadOf = "github:"
+  pushInsteadOf = "git://github.com/"
 [url "git@gist.github.com:"]
 
 	insteadOf = "gst:"

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# git-agent-push — `git push` pour les agents : HTTPS avec le jeton `gh`, jamais d'attente sur la YubiKey.
+# git-agent-push — `git push` pour les agents : SSH par la connexion maître github.com, sans attendre la YubiKey.
 #
-# Depuis le 22/12/2026 la config globale pousse en HTTPS (credential.https://github.com.helper = gh,
-# pushInsteadOf vers SSH retiré) : un simple `git push` suffit, ce wrapper ne fait qu'interdire toute invite.
+# La config globale pousse en SSH (pushInsteadOf). Avec une connexion maître ouverte par le propriétaire,
+# le push passe sans la clé ; sinon BatchMode le fait échouer au lieu d'attendre PIN et touche.
 # Ne jamais réintroduire `git -c remote.<r>.pushurl=…` : `git -c` est transmis aux sous-processus
 # (GIT_CONFIG_PARAMETERS) et les tests du hook pre-push qui poussent vers des dépôts de test locaux
 # visaient alors GitHub (incident du 22/12/2026).
@@ -28,4 +28,5 @@ restore() {
 }
 trap restore EXIT
 
-GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=/bin/false SSH_ASKPASS=/bin/false git push "$@"
+GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=/bin/false SSH_ASKPASS=/bin/false \
+  GIT_SSH_COMMAND="ssh -o BatchMode=yes" git push "$@"
