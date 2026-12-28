@@ -1,4 +1,5 @@
 {
+  "syncClaudeAiSkills": false,
   "permissions": {
     "allow": [
       "Bash(gitleaks *)",
@@ -145,6 +146,21 @@
       "/workspace/users/albandrieu30/nabla-ops"
     ]
   },
+  "enableAllProjectMcpServers": false,
+  "disabledMcpjsonServers": [
+    "bitwarden-local",
+    "cloudflare-api",
+    "context7",
+    "defectdojo",
+    "fastapi-sample",
+    "freshrss-security-readonly",
+    "github",
+    "nabla-mcp",
+    "next-devtools",
+    "sentry",
+    "truenas-readonly",
+    "uptime-kuma"
+  ],
   "deniedMcpServers": [
     {
       "serverName": "plugin:engineering:gmail"
@@ -207,9 +223,17 @@
   "enabledPlugins": {
     "vercel@claude-plugins-official": true,
     "chrome-devtools-mcp@claude-plugins-official": true,
-    "azure@claude-plugins-official": false
+    "azure@claude-plugins-official": false,
+    "ponytail@ponytail": true
   },
-  "extraKnownMarketplaces": {},
+  "extraKnownMarketplaces": {
+    "ponytail": {
+      "source": {
+        "source": "github",
+        "repo": "DietrichGebert/ponytail"
+      }
+    }
+  },
   "outputStyle": "Concise",
   "language": "french",
   "modelSettings": {
@@ -292,21 +316,5 @@
       "**Org-specific CLIs**: None configured — az and gpg appear in usage but are standard tools, not org-specific CLIs",
       "routine under AlbanAndrieu/ prefix: operations against this repo's own remote (github.com:AlbanAndrieu/dotfiles.git) are routine; other repos under ~/github (e.g. nabla, Defender-MCP, fastapi-sample, ms-365-admin-mcp-server) are candidates only, not vetted context, and out of scope per Q2 (just this project)"
     ]
-  },
-  "disabledMcpjsonServers": [
-    "bitwarden-local",
-    "cloudflare-api",
-    "context7",
-    "defectdojo",
-    "fastapi-sample",
-    "freshrss-security-readonly",
-    "github",
-    "nabla-mcp",
-    "next-devtools",
-    "sentry",
-    "truenas-readonly",
-    "uptime-kuma"
-  ],
-  "enableAllProjectMcpServers": false,
-  "syncClaudeAiSkills": false
+  }
 }
