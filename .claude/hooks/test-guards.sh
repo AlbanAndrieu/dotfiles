@@ -30,7 +30,7 @@ check() {
 GITHUB_SSH_CONTROL_HOST=git@yubikey-guard-test.invalid
 export GITHUB_SSH_CONTROL_HOST
 yubikey=guard-yubikey-push.sh
-# Global config that still rewrites pushes to SSH: the guard applies.
+# Global config that rewrites pushes to SSH: the guard applies.
 printf '[url "git@github.com:"]\n  pushInsteadOf = "https://github.com/"\n' >"${fixture}/gitconfig-ssh"
 : >"${fixture}/gitconfig-https"
 GIT_CONFIG_GLOBAL=${fixture}/gitconfig-ssh
