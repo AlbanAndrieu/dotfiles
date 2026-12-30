@@ -23,6 +23,7 @@
     "hermes-agent",
     "openclaw"
   ],
+  "lastSelectedScope": "global",
   "skills": {
     "agent-browser": {
       "installedAt": "2026-10-30T13:48:11.095Z",
@@ -33,6 +34,16 @@
       "sourceType": "github",
       "sourceUrl": "https://github.com/vercel-labs/agent-browser.git",
       "updatedAt": "2026-10-30T13:48:11.095Z"
+    },
+    "atlas-agent-readiness": {
+      "commit": "aaa361d6fc6f93e21c0623f2cf7b097627ff1e8a",
+      "installedAt": "2026-12-30T10:57:08.855Z",
+      "skillFolderHash": "29d86d5cbf0a456b9d04b7d5fff51cb4e414dd9c",
+      "skillPath": "skills/atlas-agent-readiness/SKILL.md",
+      "source": "deboste/agent-readiness",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/deboste/agent-readiness.git",
+      "updatedAt": "2026-12-30T10:57:08.855Z"
     },
     "docker-compose-patterns": {
       "installedAt": "2026-10-30T13:39:34.613Z",
